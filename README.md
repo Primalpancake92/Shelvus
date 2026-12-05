@@ -11,6 +11,7 @@ Browse, borrow, and keep track of your reading, all in one place.
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-003B57?logo=sqlite&logoColor=white)
+![Cloudflare R2](https://img.shields.io/badge/Cloudflare-R2-F38020?logo=cloudflare&logoColor=white)
 ![Status](https://img.shields.io/badge/status-in_development-orange)
 
 </div>
@@ -31,10 +32,11 @@ It's also a full-stack learning project: a React frontend and an Express + SQLit
 |---|---|---|---|
 | 🔐 | **Accounts** | Register, log in and log out. You stay logged in with a session cookie, the register form validates input before it's sent, and login tells you whether your details were wrong or the server had a problem. | ✅ Working |
 | 🧭 | **App layout** | Logged-in pages share a navbar linking Home, Browse, Borrow and Return. The navbar displays the current user's name, and the account dropdown supports toggling, outside-click closing and animated transitions. | 🛠️ Core layout working |
-| 📖 | **Book catalogue** | Add, find, update and remove books. Each book has a title, genre and publication year. | 🧱 API done; UI pending |
-| 🖼️ | **Book covers** | Every book can have a cover image. Images are stored on a CDN so they load quickly, and the database keeps each book's image URL. | 📝 Planned |
+| 📖 | **Book catalogue** | Add, find, update and remove books. Each book has a title, author, ISBN, genre and publication year, and the library can own several copies of the same book. | 🧱 API done; UI pending |
+| 🖼️ | **Book covers** | Every book can have a cover image (and more images later). Images are stored in a Cloudflare R2 bucket and load straight from its public URL; the database keeps each image's storage key and which book it belongs to. | 🛠️ Backend in progress |
+| 🙂 | **Profile pictures** | Readers can upload a profile picture, stored the same way as book covers. | 🧱 Database ready; upload pending |
 | 🔎 | **Browse & search** | Search the collection and filter by genre, author or publication year. | 🧱 Page scaffolded |
-| 🔄 | **Borrow & return** | Borrow an available book and return it when you're done. Due dates are tracked automatically. | 🧱 Database ready; API and UI pending |
+| 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🧱 Database ready; API and UI pending |
 | 👤 | **Your library** | See your current loans, due dates and full borrowing history in one place. | 📝 Planned |
 | 📊 | **Reading insights** | Books borrowed, returns, and your most-read genres at a glance. | 📝 Planned |
 
@@ -46,41 +48,56 @@ The logged-in frontend structure is now in place. Home, Browse, Borrow, Return a
 
 The Home page now includes a welcome section and an initial dashboard with placeholder statistics. Browse, Borrow and Return remain early scaffolds, while Account contains an initial form. Catalogue browsing, borrowing workflows, loan history and dashboard statistics have not yet been connected to the API.
 
-### Built-in rules for borrowing
+On the backend, the database has been redesigned (see [Data model](#data-model)): users have a numeric id and a role, books have copies, loans point at a specific copy, and images are their own tables. Image uploads are being built next:
+
+- A Cloudflare R2 bucket holds the image files, and `multer` reads uploaded files from form-data requests.
+- `MediaAssetModel` records each uploaded file, and `BookImageModel` links images to books. Saving a cover writes both rows in one transaction, so they're saved together or not at all.
+- The `R2Storage` service is the only code that talks to the bucket (upload and delete).
+- The book cover upload controller is written: it checks the request, uploads the file, saves it to the database, and deletes the file again if the database step fails. Its route (`POST /media/book-cover`) isn't connected yet.
+
+The design is written up in [`docs/backend-architecture.md`](docs/backend-architecture.md).
+
+### Built-in rules
 
 The database enforces the library's rules itself, so the app can't get into a bad state:
 
-- **One loan per book at a time.** A book can't be borrowed again until it's been returned.
+- **One active loan per copy.** A copy can't be borrowed again until it's been returned. Other copies of the same book can still be borrowed.
 - **Full history is kept.** Every loan is its own record, so the same reader can borrow the same book many times and none of it is lost.
 - **Dates make sense.** A book can't be returned before it was borrowed.
-- **Clean-up is automatic.** Removing a reader or a book also removes their loan records.
+- **Loan history is protected.** A reader or a copy with loan records can't be deleted.
+- **One cover per book.** Each book has at most one image at position 0, its cover, and an image still linked to a book can't be deleted.
 
 ## Tech stack
 
 | Layer | Tools |
 |---|---|
 | **Frontend** | React 19, React Router 7, Tailwind CSS 4, Vite |
-| **Backend** | Node.js, Express 5, express-session, CORS |
+| **Backend** | Node.js, Express 5, express-session, CORS, multer (file uploads) |
 | **Database** | SQLite via better-sqlite3 (WAL mode, foreign keys on) |
+| **File storage** | Cloudflare R2, through the AWS SDK's S3 client |
 | **Testing** | Vitest, React Testing Library, jsdom |
 
 ## Data model
 
 ```
-┌──────────────┐        ┌──────────────────┐        ┌──────────────────┐
-│     User     │        │    Borrowing     │        │       Book       │
-├──────────────┤        ├──────────────────┤        ├──────────────────┤
-│ email (PK)   │──1───*─│ id (PK)          │─*───1──│ id (PK)          │
-│ first_name   │        │ user_email (FK)  │        │ title            │
-│ last_name    │        │ book_id (FK)     │        │ genre            │
-│ username     │        │ borrow_date      │        │ publication_year │
-│ password     │        │ due_date         │        │ available        │
-│ account_     │        │ return_date      │        └──────────────────┘
-│   active     │        └──────────────────┘
-└──────────────┘
+PasswordResetToken *──1 User 1──* Loan *──1 BookCopy *──1 Book
+                         │                                 │ 1
+                         │ avatar_id                       │
+                         ▼                                 *
+                    MediaAsset 1─────────────────────1 BookImage
 ```
 
-`Borrowing` links readers and books. One row is one loan, and `return_date` stays empty until the book comes back.
+| Table | What it holds |
+|---|---|
+| `User` | A reader or admin: email, name, username, password, `role` (`user` or `admin`), an optional profile picture (`avatar_id`) and whether the account is active. |
+| `PasswordResetToken` | One-time password reset tokens (stored hashed), with an expiry time. Not used by the API yet. |
+| `Book` | A title in the catalogue: title, author, ISBN, genre and publication year. |
+| `BookCopy` | One physical copy of a book, with an optional barcode and condition. |
+| `Loan` | One borrowing of one copy by one reader. `return_date` stays empty until the copy comes back. |
+| `MediaAsset` | One uploaded image file: its key in the R2 bucket, type, size and who uploaded it. |
+| `BookImage` | Links a book to its images. `position` orders them, and position 0 is the cover. |
+
+Whether a book is available is worked out from its copies and their active loans, not stored on the book. The full diagram is in [`docs/ERD.drawio`](docs/ERD.drawio).
 
 ## Getting started
 
@@ -107,12 +124,19 @@ node src/app.js
 
 The API runs on **http://localhost:3000**. On start-up it creates `Library.db` and fills it with sample users and about 100 books.
 
-The backend's `.env` has two settings:
+The backend's `.env` has these settings:
 
 | Variable | Default | What it's for |
 |---|---|---|
 | `PORT` | `3000` | Port the API listens on |
 | `CLIENT_URL` | `http://localhost:5173` | Frontend address allowed through CORS |
+| `ACCOUNT_ID` | none | Your Cloudflare account ID, used to reach R2 |
+| `ACCESS_KEY_ID` | none | R2 API token access key |
+| `SECRET_ACCESS_KEY` | none | R2 API token secret |
+| `BUCKET_NAME` | none | The R2 bucket that stores images |
+| `PUBLIC_BASE_URL` | none | The bucket's public URL, without a trailing slash; image URLs are this plus `/` plus the file's key |
+
+The R2 settings are only needed for image uploads; the rest of the app runs without them. Never commit `.env`, because the R2 keys are secrets.
 
 > [!NOTE]
 > The database is reset every time the server starts, so accounts you register won't survive a restart yet.
@@ -169,6 +193,7 @@ The full list is in [`backend/src/Database/userData.js`](backend/src/Database/us
 | `POST` | `/user/register` | Create an account |
 | `POST` | `/user/login` | Log in and start a session |
 | `POST` | `/user/logout` | End the session |
+| `GET` | `/user/me` | Get the logged-in user from the session |
 | `PUT` | `/user/forgotPassword` | Reset a password |
 | `GET` | `/user/users` | List all users |
 | `GET` | `/user/find` | Find a user by email |
@@ -177,6 +202,14 @@ The full list is in [`backend/src/Database/userData.js`](backend/src/Database/us
 | `GET` | `/book/find-book` | Find a book by title |
 | `PUT` | `/book/update-book` | Update a book |
 | `DELETE` | `/book/delete-book` | Remove a book |
+| `POST` | `/s3Test-routes/book-cover-upload` | Test only: upload an image to R2 (form-data field `uploaded image`) without saving it to the database |
+
+Planned image routes, both taking form-data:
+
+| Method | Route | Who | Description |
+|---|---|---|---|
+| `POST` | `/media/book-cover` | Admins | Upload a book's cover (image file + `book_id`) |
+| `POST` | `/media/avatar` | Logged-in readers | Upload your profile picture |
 
 ## Pages
 
@@ -201,12 +234,14 @@ Shelvus/
 │   ├── .env.example          # PORT and CLIENT_URL
 │   └── src/
 │       ├── app.js            # Express server, sessions and CORS
-│       ├── config/           # Database connection
-│       ├── Controllers/      # Request handlers (User/, Book/)
+│       ├── config/           # Database connection, .env loading, R2 (S3) client, multer upload settings
+│       ├── Controllers/      # Request handlers (User/, Book/, MediaAsset/)
 │       ├── Database/         # Schema, sample users and books, start-up script
-│       ├── Models/           # Database queries
+│       ├── Models/           # One class per table: UserModel, BookModel, BookImageModel, MediaAsset
 │       ├── routes/           # API routes
+│       ├── services/R2/      # R2Storage: upload and delete files in the bucket
 │       └── utils/            # Shared helpers
+├── docs/                     # Backend architecture notes and the ER diagram
 ├── frontend/
 │   ├── .env.example          # VITE_API_URL
 │   └── src/
@@ -231,20 +266,24 @@ Shelvus/
 
 - [x] User registration and login
 - [x] Book catalogue API
-- [x] Borrowing table with loan rules
+- [x] Loan table with borrowing rules
 - [x] Landing page and design theme
 - [x] Shared navbar layout for logged-in pages
 - [x] Account icon and dropdown popup styling
 - [x] Account dropdown transition and outside-click handling
+- [x] Database redesign: user ids and roles, book copies, loans per copy, image tables
+- [x] Image storage groundwork: R2 client, `MediaAssetModel`, `BookImageModel` and the `R2Storage` service
+- [ ] Book cover upload: `POST /media/book-cover` (controller written; route not connected yet)
+- [ ] Show book covers in the UI
+- [ ] Profile picture upload: `POST /media/avatar`
 - [ ] Account dropdown actions for Settings, History and Logout
 - [ ] Protected routes: send logged-out users to the login page instead of showing logged-in pages (e.g. pressing Back after logging out)
 - [ ] Home page dashboard with welcome section and placeholder statistics (in progress)
 - [ ] Borrow and return routes and pages
-- [ ] Book cover images served from a CDN, with URLs stored in the database
 - [ ] Search and filter in the UI
 - [ ] Account page with loan history
 - [ ] Reading insights
-- [ ] Admin role for managing books and users
+- [ ] Admin-only routes for managing books and users (the `role` column exists; the session and an admin check are still to do)
 - [ ] Keep data between server restarts
 
 Known bugs and clean-up tasks are tracked in [`fixes/`](fixes/README.md).

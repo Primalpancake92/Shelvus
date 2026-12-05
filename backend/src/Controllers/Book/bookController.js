@@ -1,4 +1,5 @@
-import Book from "../../Models/bookModel.js";
+import { errorTypeRegistries } from "@aws-sdk/client-s3";
+import Book from "../../Models/BookModel.js";
 
 const addBook = (req, res) => {
     const { title, genre, publication_year } = req.body;
@@ -35,6 +36,46 @@ const addBook = (req, res) => {
     }
 };
 
+const findBookById = (req, res) => {
+    const { book_id } = req.body;
+    
+    if (!book_id) {
+        return res.status(400).json({
+            status: "Error",
+            message: "No book ID was entered."
+        })
+    }
+
+    try {
+        const book = Book.getBookById(book_id);
+
+        if (!book) {
+            return res.status(404).json({
+                status: "Error",
+                message: `There are no books with the ID ${book_id}`
+            });
+        }
+
+        return res.status(200).json({
+            status: "Success",
+            message: `Book ${book_id} has been found`,
+            book: {
+                title: book.title,
+                author: book.author,
+                isbn: book.isbn,
+                genre: book.genre,
+                publication_year: book.publication_year
+            }
+        });
+    } catch (err) {
+        return res.status(500).json({
+            status: "Error",
+            body: "Server could not process this request.",
+            message: err.message
+        });
+    }
+};
+
 const findBookByTitle = (req, res) => {
     const { title } = req.body;
 
@@ -49,7 +90,7 @@ const findBookByTitle = (req, res) => {
         const book = Book.getBookByTitle(title);
 
         if (!book) {
-            return res.status(400).json({
+            return res.status(404).json({
                 status: "Error",
                 message: `No books were found with the title ${title}`
             });

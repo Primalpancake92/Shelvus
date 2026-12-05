@@ -1,6 +1,6 @@
 import db from "../config/database_conn.js";
 
-class bookModel {
+class BookModel {
     // This is the read operation that returns all books
     static getAllBooks() {
         const prepStmt = db.prepare(`
@@ -20,6 +20,18 @@ class bookModel {
         const returnedBooks = prepStmt.get(title);
 
         return returnedBooks;
+    }
+
+    // This is the read operation that returns the book with the matching id
+    static getBookById(id) {
+        const prepStmt = db.prepare(`
+            SELECT * FROM Book
+            WHERE id = ?
+        `);
+
+        const foundBook = prepStmt.get(id);
+
+        return foundBook;
     }
 
     // This method creates a new book
@@ -83,4 +95,4 @@ class bookModel {
     }
 }
 
-export default bookModel;
+export default BookModel;

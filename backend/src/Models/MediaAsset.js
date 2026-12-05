@@ -11,7 +11,7 @@ class MediaAssetModel {
 
     // This applies to both users and books.
     static createMediaAsset(uploadedMedia) {
-        const { 
+        const {
             storageKey, contentType, sizeBytes, width, height, userId
         } = uploadedMedia;
 

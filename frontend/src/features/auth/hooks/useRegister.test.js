@@ -57,9 +57,9 @@ describe("useRegister", () => {
             email: user.email,
             password: user.password,
             username: user.username,
-            first_name: user.firstName,
-            last_name: user.lastName,
-            account_active: 1
+            firstName: user.firstName,
+            lastName: user.lastName,
+            accountActive: 1
         });
     });
 

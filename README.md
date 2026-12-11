@@ -202,7 +202,7 @@ The full list is in [`backend/src/Database/userData.js`](backend/src/Database/us
 | `GET` | `/book/find-book` | Find a book by title |
 | `PUT` | `/book/update-book` | Update a book |
 | `DELETE` | `/book/delete-book` | Remove a book |
-| `POST` | `/s3Test-routes/book-cover-upload` | Test only: upload an image to R2 (form-data field `uploaded image`) without saving it to the database |
+| `POST` | `/s3Test-routes/book-cover-upload` | Test only: upload an image to R2 (form-data field `uploadedImage`) without saving it to the database |
 
 Planned image routes, both taking form-data:
 
@@ -235,7 +235,7 @@ Shelvus/
 │   └── src/
 │       ├── app.js            # Express server, sessions and CORS
 │       ├── config/           # Database connection, .env loading, R2 (S3) client, multer upload settings
-│       ├── Controllers/      # Request handlers (User/, Book/, MediaAsset/)
+│       ├── Controllers/      # Request handlers (User/, Book/, Media/ for image uploads)
 │       ├── Database/         # Schema, sample users and books, start-up script
 │       ├── Models/           # One class per table: UserModel, BookModel, BookImageModel, MediaAsset
 │       ├── routes/           # API routes

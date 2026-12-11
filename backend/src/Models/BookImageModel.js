@@ -2,19 +2,22 @@ import db from "../config/database_conn.js";
 import MediaAssetModel from "./MediaAsset.js";
 
 class BookImageModel {
-    // Create: link an existing MediaAsset to a book at a position (0 = cover).
+    // This is the create operation that links an existing media asset to a
+    // book at a position (position 0 is the cover).
     static addBookImage({ bookId, position, mediaId }) {
         const prepStmt = db.prepare(`
             INSERT INTO BookImage (book_id, position, media_id)
             VALUES (?, ?, ?)
         `);
 
-        return prepStmt.run(bookId, position, mediaId);
+        const addedImage = prepStmt.run(bookId, position, mediaId);
+
+        return addedImage;
     }
 
-    // Create: save an uploaded cover. Inserts the MediaAsset row and the
-    // BookImage row in one transaction, so both are saved or neither is.
-    // Returns the new media id.
+    // This is the create operation that saves an uploaded cover. The media
+    // asset and the book image are saved in one transaction, so both are
+    // saved or neither is. Returns the new media id.
     static addBookCover({ bookId, storageKey, contentType, sizeBytes }) {
         const saveCover = db.transaction(() => {
             const createdMedia = MediaAssetModel.createMediaAsset({
@@ -23,16 +26,35 @@ class BookImageModel {
 
             const mediaId = createdMedia.lastInsertRowid;
 
-            BookImageModel.addBookImage({ bookId, position: 0, mediaId });
+            this.addBookImage({ bookId, position: 0, mediaId });
 
             return mediaId;
         });
 
-        return saveCover();
+        const newMediaId = saveCover();
+
+        return newMediaId;
     }
 
-    // Read: every image of a book, cover first.
-    static getBookImages(bookId) {
+    static getBookImageAtPosition({ bookId, position }) {
+        const prepStmt = db.prepare(`
+            SELECT bi.media_id, ma.storage_key
+            FROM BookImage AS bi
+            INNER JOIN MediaAsset AS ma
+                ON ma.id = bi.media_id
+            WHERE
+                bi.book_id = ?
+                AND bi.position = ?
+        `);
+
+        const bookImages = prepStmt.get(bookId, position);
+
+        return bookImages;
+    }
+
+    // This is the read operation that returns every image of a book,
+    // cover first.
+    static getBookImage(bookId) {
         const prepStmt = db.prepare(`
             SELECT
                 bi.position,
@@ -46,34 +68,39 @@ class BookImageModel {
             ORDER BY bi.position
         `);
 
-        return prepStmt.all(bookId);
+        return prepStmt.run(bookId);
     }
 
-    // Update: point a book's image slot at a different MediaAsset
-    // (e.g. replacing a cover). Returns the old media id so the caller
-    // can delete the old asset and R2 file, or undefined if the slot is empty.
+    // This is the update operation that points a book's image at a different
+    // media asset. Returns the old media id, so the caller can delete the old
+    // asset and its file, or nothing if there is no image at that position.
     static updateBookImage({ bookId, position, mediaId }) {
-        const current = db.prepare(`
-            SELECT media_id FROM BookImage
+        const findStmt = db.prepare(`
+            SELECT media_id
+            FROM BookImage
             WHERE book_id = ? AND position = ?
-        `).get(bookId, position);
+        `);
 
-        if (!current) {
-            return undefined;
+        const currentImage = findStmt.get(bookId, position);
+
+        if (!currentImage) {
+            return;
         }
 
-        db.prepare(`
+        const prepStmt = db.prepare(`
             UPDATE BookImage
             SET media_id = ?
             WHERE book_id = ? AND position = ?
-        `).run(mediaId, bookId, position);
+        `);
 
-        return current.media_id;
+        prepStmt.run(mediaId, bookId, position);
+
+        return currentImage.media_id;
     }
 
-    // Delete: remove a book's image slot. Returns the media id that was
-    // linked so the caller can delete the MediaAsset row and the R2 file,
-    // or undefined if there was nothing at that position.
+    // This is the delete operation that removes a book's image. Returns the
+    // media id that was linked, so the caller can delete the media asset and
+    // its file, or nothing if there was no image at that position.
     static removeBookImage({ bookId, position }) {
         const prepStmt = db.prepare(`
             DELETE FROM BookImage
@@ -81,9 +108,13 @@ class BookImageModel {
             RETURNING media_id
         `);
 
-        const deleted = prepStmt.get(bookId, position);
+        const deletedImage = prepStmt.get(bookId, position);
 
-        return deleted?.media_id;
+        if (!deletedImage) {
+            return;
+        }
+
+        return deletedImage.media_id;
     }
 }
 

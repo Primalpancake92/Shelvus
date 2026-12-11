@@ -22,9 +22,9 @@ export default function useRegister() {
                     "email": email,
                     "password": password,
                     "username": username,
-                    "first_name": firstName,
-                    "last_name": lastName,
-                    "account_active": 1
+                    "firstName": firstName,
+                    "lastName": lastName,
+                    "accountActive": 1
                 }),
                 credentials: "include"
             });

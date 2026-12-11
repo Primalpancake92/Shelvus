@@ -60,11 +60,11 @@ const loginUser = async (req, res) => {
 
 const registerUser = async (req, res) => {
     const {
-        email, first_name, last_name, 
-        username, password, account_active 
+        email, firstName, lastName, 
+        username, password, accountActive 
     } = req.body;
 
-    if (!email || !password || !first_name || !last_name || !username) {
+    if (!email || !password || !firstName || !lastName || !username) {
         return res.status(400).json({
             message: "You have not provided input for the required fields"
         });
@@ -72,12 +72,12 @@ const registerUser = async (req, res) => {
 
     try {
         await User.createNewUser({
-            email, first_name, last_name, 
-            username, password, account_active
+            email, first_name: firstName, last_name: lastName, 
+            username, password, account_active: accountActive
         });
 
         return res.status(201).json({
-            message: `${first_name} ${last_name} has been successfully registered.`
+            message: `${firstName} ${lastName} has been successfully registered.`
         });
     } catch (error) {
         if (
@@ -165,7 +165,7 @@ const logout = async (req, res) => {
             error: err.message
         });
     }
-}
+};
 
 const userAuthController = {
     loginUser,

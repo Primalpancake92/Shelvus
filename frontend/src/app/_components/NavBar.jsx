@@ -45,7 +45,7 @@ export default function NavBar() {
             <div className="flex items-center">
                 { !loading && me ?
                     <p className="mr-5 text-black">
-                        {me.first_name} {me.last_name}
+                        {me.firstName} {me.lastName}
                     </p>
                     : 
                     <p className="mr-5">

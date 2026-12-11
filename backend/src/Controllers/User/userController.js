@@ -12,9 +12,20 @@ const getAllUsers = async (req, res) => {
 
     return res.status(200).json({
         status: "Success",
-        users: users
+        users: users.map((user) => ({
+            id: user.id,
+            email: user.email,
+            firstName: user.first_name,
+            lastName: user.last_name,
+            username: user.username,
+            password: user.password,
+            role: user.role,
+            avatarId: user.avatar_id,
+            accountActive: user.account_active,
+            createdAt: user.created_at
+        }))
     });
-}
+};
 
 const findUserByEmail = async (req, res) => {
     // need to find the email from the database or the session?
@@ -37,10 +48,10 @@ const findUserByEmail = async (req, res) => {
 
         return res.status(200).json({
             email: foundUser.email,
-            first_name: foundUser.first_name,
-            last_name: foundUser.lastName,
+            firstName: foundUser.first_name,
+            lastName: foundUser.last_name,
             username: foundUser.username,
-            account_active: foundUser.account_active
+            accountActive: foundUser.account_active
         });
 
     } catch (error) {
@@ -71,8 +82,8 @@ const getUserBySession = async (req, res) => {
 
         return res.status(200).json({
             email: user.email,
-            first_name: user.first_name,
-            last_name: user.last_name
+            firstName: user.first_name,
+            lastName: user.last_name
         });
         
     } catch (err) {
@@ -81,12 +92,12 @@ const getUserBySession = async (req, res) => {
             error: err.message
         });
     }
-}
+};
 
 const updateUser = async (req, res) => {
     const {
-        email, first_name, last_name, 
-        username, password, account_active 
+        email, firstName, lastName, 
+        username, password 
     } = req.body;
 
     if (!email || !username) {
@@ -105,14 +116,16 @@ const updateUser = async (req, res) => {
     }
 
     try {
-        User.updateDetails(email, { first_name, last_name, username, password });
+        User.updateDetails(email, {
+            first_name: firstName, last_name: lastName, username, password
+        });
         
         const user = await User.findByEmail(email);
 
         return res.status(200).json({
             message: "User has been succesfully updated.",
-            first_name: `${user.first_name}`,
-            last_name: `${user.last_name}`,
+            firstName: `${user.first_name}`,
+            lastName: `${user.last_name}`,
             username: `${user.username}`,
             password: `${user.password}`
         });

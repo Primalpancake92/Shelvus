@@ -26,7 +26,7 @@ const upload = multer({
 const testRouter = express.Router();
 
 // this an admin route only.
-testRouter.post("/book-cover-upload", upload.single("uploaded image"), async (req, res) => {
+testRouter.post("/book-cover-upload", upload.single("uploadedImage"), async (req, res) => {
     if (!req.file) {
         return res.status(400).json({
             message: "No file was attached for the upload."

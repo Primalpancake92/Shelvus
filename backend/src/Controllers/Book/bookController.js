@@ -1,11 +1,10 @@
-import { errorTypeRegistries } from "@aws-sdk/client-s3";
 import Book from "../../Models/BookModel.js";
 
 const addBook = (req, res) => {
-    const { title, genre, publication_year } = req.body;
+    const { title, genre, publicationYear } = req.body;
 
     // There must be a check for the user being a librarian?
-    if (!title || ! genre || !publication_year) {
+    if (!title || ! genre || !publicationYear) {
         return res.status(400).json({
             status: "Error",
             message: "No input data to add the book"
@@ -13,18 +12,18 @@ const addBook = (req, res) => {
     }
 
     try {
-        Book.createBook({ genre, title, publication_year });
+        Book.createBook({ genre, title, publication_year: publicationYear });
 
         const bookAdded = Book.getBookByTitle(title);
 
         return res.status(200).json({
             status: "Success",
             message: "Book has been added.",
-            book_details: {
+            bookDetails: {
                 id: `${bookAdded.id}`,
                 title: `${bookAdded.title}`,
                 genre: `${bookAdded.genre}`,
-                publication_year: `${bookAdded.publication_year}`
+                publicationYear: `${bookAdded.publication_year}`
             }
         });
     } catch (err) {
@@ -37,9 +36,9 @@ const addBook = (req, res) => {
 };
 
 const findBookById = (req, res) => {
-    const { book_id } = req.body;
+    const { bookId } = req.body;
     
-    if (!book_id) {
+    if (!bookId) {
         return res.status(400).json({
             status: "Error",
             message: "No book ID was entered."
@@ -47,24 +46,24 @@ const findBookById = (req, res) => {
     }
 
     try {
-        const book = Book.getBookById(book_id);
+        const book = Book.getBookById(bookId);
 
         if (!book) {
             return res.status(404).json({
                 status: "Error",
-                message: `There are no books with the ID ${book_id}`
+                message: `There are no books with the ID ${bookId}`
             });
         }
 
         return res.status(200).json({
             status: "Success",
-            message: `Book ${book_id} has been found`,
+            message: `Book ${bookId} has been found`,
             book: {
                 title: book.title,
                 author: book.author,
                 isbn: book.isbn,
                 genre: book.genre,
-                publication_year: book.publication_year
+                publicationYear: book.publication_year
             }
         });
     } catch (err) {
@@ -101,7 +100,7 @@ const findBookByTitle = (req, res) => {
             message: {
                 title: book.title,
                 genre: book.genre,
-                publication_year: book.publication_year
+                publicationYear: book.publication_year
             }
         });
     } catch (err) {
@@ -114,9 +113,9 @@ const findBookByTitle = (req, res) => {
 };
 
 const updateBook = (req, res) => {
-    const { title, genre, publication_year } = req.body;
+    const { title, genre, publicationYear } = req.body;
 
-    if (!title || !genre || !publication_year) {
+    if (!title || !genre || !publicationYear) {
         return res.status(400).json({
             status: "Error",
             message: "You have not entered anything"
@@ -124,7 +123,7 @@ const updateBook = (req, res) => {
     }
 
     try {
-        const book = Book.updateBookDetails(title, { publication_year, genre });
+        const book = Book.updateBookDetails(title, { publication_year: publicationYear, genre });
 
         if (!book) {
             return res.status(400).json({
@@ -134,7 +133,7 @@ const updateBook = (req, res) => {
         }
 
         const updatedBook = Book.updateBookDetails(
-            title, { publication_year, genre }
+            title, { publication_year: publicationYear, genre }
         );
 
         return res.status(200).json({
@@ -144,7 +143,7 @@ const updateBook = (req, res) => {
                 id: book.id,
                 title: book.title,
                 genre: book.genre,
-                publication_year: book.publication_year
+                publicationYear: book.publication_year
             }
         });
     } catch (err) {

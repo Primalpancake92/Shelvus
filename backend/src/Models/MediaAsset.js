@@ -91,7 +91,7 @@ class MediaAssetModel {
 
         const deletedEntry = prepStmt.run(storageKey);
 
-        return (deletedEntry ? true : false);
+        return deletedEntry;
     }
     
     static fetchProfilePictures() {

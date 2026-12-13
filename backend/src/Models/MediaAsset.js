@@ -1,16 +1,16 @@
 import db from "../config/database_conn.js";
 
 class MediaAssetModel {
-    static getAllMedia() {
+    static getAllMedia = () => {
         const prepStmt = db.prepare(`
             SELECT * FROM MediaAsset
         `);
 
         return prepStmt.all();
-    }
+    };
 
     // This applies to both users and books.
-    static createMediaAsset(uploadedMedia) {
+    static createMediaAsset = (uploadedMedia) => {
         const {
             storageKey, contentType, sizeBytes, width, height, userId
         } = uploadedMedia;
@@ -31,9 +31,9 @@ class MediaAssetModel {
         );
 
         return createdBookMediaAsset;
-    }
+    };
 
-    static fetchBookCovers() {
+    static fetchBookCovers = () => {
         const prepStmt = db.prepare(`
             SELECT 
                 b.id,
@@ -51,9 +51,9 @@ class MediaAssetModel {
         `);
         
         return prepStmt.all();
-    }
+    };
 
-    static getBookCover(book) {
+    static getBookCover = (book) => {
         const { id } = book;
 
         const prepStmt = db.prepare(`
@@ -77,11 +77,11 @@ class MediaAssetModel {
         const bookCover = prepStmt.get(id);
 
         return bookCover;
-    }
+    };
 
     // omit this for now as we are not going to delete just yet.
     // This is an admin based functionality.
-    static removeBookMediaAsset(book) {
+    static removeBookMediaAsset = (book) => {
         const { storageKey } = book;
 
         const prepStmt = db.prepare(`
@@ -92,9 +92,9 @@ class MediaAssetModel {
         const deletedEntry = prepStmt.run(storageKey);
 
         return deletedEntry;
-    }
+    };
     
-    static fetchProfilePictures() {
+    static fetchProfilePictures = () => {
         const prepStmt = db.prepare(`
             SELECT 
                 u.email,
@@ -109,9 +109,9 @@ class MediaAssetModel {
         const userProfilePics = prepStmt.all();
 
         return userProfilePics;
-    }
+    };
     
-    static getProfilePicture(profile) {
+    static getProfilePicture = (profile) => {
         const { id } = profile;
 
         if (!id) {
@@ -135,7 +135,7 @@ class MediaAssetModel {
         const profilePicture = prepStmt.get(id);
 
         return profilePicture;
-    }
+    };
 }
 
 export default MediaAssetModel;

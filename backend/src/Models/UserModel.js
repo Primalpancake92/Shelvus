@@ -1,10 +1,10 @@
 import db from "../config/database_conn.js";
 
 class UserModel {
-    static createNewUser({
+    static createNewUser = ({
         email, first_name, last_name, username,
         password, account_active=1
-    }) {
+    }) => {
         const prepStmt = db.prepare(
             `INSERT INTO User (
                 email, first_name, last_name, 
@@ -16,25 +16,25 @@ class UserModel {
         password, account_active);
 
         return info;
-    }
+    };
 
-    static findByEmail(email) {
+    static findByEmail = (email) => {
         const prepStmt = db.prepare(`
             SELECT * FROM User WHERE email = ?
         `);
 
         return prepStmt.get(email);
-    }
+    };
 
-    static viewAllUsers() {
+    static viewAllUsers = () => {
         const prepStmt = db.prepare(`
             SELECT * FROM User
         `);
         
         return prepStmt.all();
-    }
+    };
 
-    static isUserUnique({ email, username }) {
+    static isUserUnique = ({ email, username }) => {
         const prepStmt = db.prepare(`
             SELECT COUNT(*) AS count
             FROM User
@@ -43,10 +43,10 @@ class UserModel {
 
         const numbersFound = prepStmt.get(email, username);
         return numbersFound > 0;
-    }
+    };
 
-    static updateDetails(email, { first_name, last_name, username,
-    password }) {
+    static updateDetails = (email, { first_name, last_name, username,
+    password }) => {
         const currentUser = this.findByEmail(email);
         if (!currentUser) return;
 
@@ -69,9 +69,9 @@ class UserModel {
         );
             
         return updatedInfo.changes;
-    }
+    };
 
-    static updatePassword (email, newPassword) {
+    static updatePassword = (email, newPassword) => {
         const currentUser = this.findByEmail(email);
 
         if (!currentUser) {
@@ -87,9 +87,9 @@ class UserModel {
         const updatedPassword = prepStmt.run(email, newPassword);
 
         return updatedPassword;
-    }
+    };
 
-    static deleteUser(email) {
+    static deleteUser = (email) => {
         const prepStmt = db.prepare(`
             DELETE FROM User
             WHERE email = ?
@@ -98,7 +98,7 @@ class UserModel {
         const info = prepStmt.run(email);
 
         return info.changes > 0;
-    }
+    };
 }
 
 export default UserModel;

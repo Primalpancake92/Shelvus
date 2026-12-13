@@ -1,0 +1,88 @@
+import db from "../config/database_conn.js";
+
+/*
+    In this class it contains the methods interact with the database entity,
+    BookCopy. This static class allows the controller to modify the database 
+    via this class, and ultimately allow the user to then loan the book.
+
+    The checking of the book will be done by the BookModel entity, in the 
+    controller. This method is the 'getBookById' method.
+*/
+
+class BookCopyModel {
+    // This method creates the BookCopy table entry
+    static createBookCopy = ({ bookId, barcode, condition }) => {
+
+        const prepStmt = db.prepare(`
+            INSERT INTO BookCopy(
+                book_id, barcode, condition
+            ) VALUES (?, ?, ?)
+        `);
+
+        return prepStmt.run(bookId, barcode, condition);
+    };
+
+    static viewBookCopy = (id) => {
+        const prepStmt = db.prepare(`
+            SELECT barcode, condition
+            FROM BookCopy
+            WHERE id = ?
+        `);
+
+        const bookCopy = prepStmt.get(id);
+
+        return bookCopy;
+    };
+
+    static vewBookCopies = () => {
+        const prepStmt = db.prepare(`
+            SELECT * FROM BookCopy
+        `);
+
+        const bookCopies = prepStmt.all();
+
+        return bookCopies;
+    };
+
+    static updateBookCopy = (id, { bookId, barcode, condition }) => {
+        if (!bookId) {
+            throw new Error("The book id field was left empty. Please include it.");
+        }
+
+        if (!id) {
+            throw new Error("You must provide the BookCopy id.");
+        }
+
+        const bookCopy = this.viewBookCopy(id);
+
+        if (!bookCopy) {
+            throw new Error(`No entry was found in BookCopy for ${id}.`);
+        }
+
+        const prepStmt = db.prepare(`
+            UPDATE BookCopy
+            SET 
+                book_id = ?,
+                barcode = ?,
+                condition = ?
+            WHERE 
+                id = ?
+        `);
+
+        return prepStmt.run(bookId, barcode, condition, id);
+    };
+
+    static deleteBookCopy = (id) => {
+        if (!id) {
+            throw new Error("There was no id provided. Please enter an id.");
+        }
+
+        const bookCopy = this.viewBookCopy(id);
+
+        if (!bookCopy) {
+            throw new Error(`There is no BookCopy entry that exists for ${id}.`);
+        }
+
+        const prepStmt = ;
+    }
+}

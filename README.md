@@ -235,9 +235,9 @@ Shelvus/
 │   └── src/
 │       ├── app.js            # Express server, sessions and CORS
 │       ├── config/           # Database connection, .env loading, R2 (S3) client, multer upload settings
-│       ├── Controllers/      # Request handlers (User/, Book/, Media/ for image uploads)
+│       ├── Controllers/      # Request handlers, one file per feature (book, bookCopy, user, userAuth, bookCoverPhotos)
 │       ├── Database/         # Schema, sample users and books, start-up script
-│       ├── Models/           # One class per table: UserModel, BookModel, BookImageModel, MediaAsset
+│       ├── Models/           # One class per table: User, Book, BookCopy, BookImage, MediaAsset
 │       ├── routes/           # API routes
 │       ├── services/R2/      # R2Storage: upload and delete files in the bucket
 │       └── utils/            # Shared helpers

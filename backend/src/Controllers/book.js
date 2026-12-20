@@ -1,4 +1,4 @@
-import Book from "../../Models/BookModel.js";
+import Book from "../Models/Book.js";
 
 const addBook = (req, res) => {
     const { title, genre, publicationYear } = req.body;

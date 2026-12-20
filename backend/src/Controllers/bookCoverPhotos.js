@@ -1,9 +1,9 @@
-import MediaAsset from "../../Models/MediaAsset.js";
-import BookModel from "../../Models/BookModel.js";
-import BookImageModel from "../../Models/BookImageModel.js";
+import MediaAsset from "../Models/MediaAsset.js";
+import BookModel from "../Models/Book.js";
+import BookImageModel from "../Models/BookImage.js";
 import path from "path";
 import crypto from "crypto";
-import R2Storage from "../../services/R2/r2Storage.js";
+import R2Storage from "../services/R2/r2Storage.js";
 
 const addBookCover = async (req, res) => {
     if (!req.file) {

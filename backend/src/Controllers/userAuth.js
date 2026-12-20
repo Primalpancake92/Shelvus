@@ -1,4 +1,4 @@
-import User from "../../Models/UserModel.js";
+import User from "../Models/User.js";
 
 const loginUser = async (req, res) => {
     const { email, password } = req.body;

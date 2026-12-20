@@ -43,6 +43,15 @@ class BookCopyModel {
         };
     };
 
+    static viewBookCopiesViaBookId = (book_id) => {
+        if (!book_id) throw new Error(`There was no book id provided.`);
+
+        const prepStmt = db.prepare(`
+            SELECT
+                
+        `);
+    }
+
     static viewBookCopies = () => {
         const prepStmt = db.prepare(`
             SELECT * FROM BookCopy
@@ -88,6 +97,17 @@ class BookCopyModel {
         const deletedBookCopy = prepStmt.run(bookCopy.id);
 
         return deletedBookCopy;
+    }
+
+    static countNumberOfCopies = (id) => {
+        if (!id) throw new Error(`There are no book copies with the id ${id}`);
+
+        const bookCopy = 
+
+        const numberOfBookCopies = db.prepare(`
+            SELECT 
+                
+        `);
     }
 }
 

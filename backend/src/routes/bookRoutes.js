@@ -1,6 +1,6 @@
 import express from "express";
 const bookRouter = express.Router();
-import bookController from "../Controllers/Book/bookController.js";
+import bookController from "../Controllers/book.js";
 
 // This is the POST HTTP method route
 bookRouter.post("/add-book", bookController.addBook);

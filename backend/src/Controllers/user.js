@@ -1,4 +1,4 @@
-import User from "../../Models/UserModel.js";
+import User from "../Models/User.js";
 
 const getAllUsers = async (req, res) => {
     const users = User.viewAllUsers();

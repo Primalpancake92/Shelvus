@@ -1,7 +1,7 @@
 import express from "express";
 const userRouter = express.Router();
-import userController from "../Controllers/User/userController.js";
-import userAuthController from "../Controllers/User/userAuthController.js";
+import userController from "../Controllers/user.js";
+import userAuthController from "../Controllers/userAuth.js";
 
 // This is a GET method that routes to the route to fetch all users in 
 // the system.

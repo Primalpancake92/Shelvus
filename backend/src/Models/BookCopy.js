@@ -44,30 +44,6 @@ class BookCopy {
         };
     };
 
-    static viewBookCopiesViaBookId = (bookId) => {
-        if (!bookId) throw new Error(`There was no book id provided.`);
-
-        const prepStmt = db.prepare(`
-            SELECT
-                id,
-                book_id,
-                barcode
-            FROM BookCopy
-            WHERE book_id = ?
-            ORDER BY barcode
-        `);
-
-        // we would need to check if the book exists from book model
-
-        const book = Book.getBookById(bookId);
-
-        if (!book) throw new Error(`There is no book with the ID ${bookId}`);
-
-        const foundCopies = prepStmt.all(bookId);
-
-        return foundCopies;
-    }
-
     static viewBookCopies = () => {
         const prepStmt = db.prepare(`
             SELECT * FROM BookCopy
@@ -113,6 +89,30 @@ class BookCopy {
         const deletedBookCopy = prepStmt.run(bookCopy.id);
 
         return deletedBookCopy;
+    };
+
+    static viewBookCopiesViaBookId = (bookId) => {
+        if (!bookId) throw new Error(`There was no book id provided.`);
+
+        const prepStmt = db.prepare(`
+            SELECT
+                id,
+                book_id,
+                barcode
+            FROM BookCopy
+            WHERE book_id = ?
+            ORDER BY barcode
+        `);
+
+        // we would need to check if the book exists from book model
+
+        const book = Book.getBookById(bookId);
+
+        if (!book) throw new Error(`There is no book with the ID ${bookId}`);
+
+        const foundCopies = prepStmt.all(bookId);
+
+        return foundCopies;
     };
 
     /*

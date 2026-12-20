@@ -1,7 +1,8 @@
 # Backend Architecture
 
-How the Shelvus backend is laid out, and how image uploads (book covers and
-profile pictures) move through it. Parts marked *(planned)* do not exist yet.
+How the Shelvus backend is laid out, which model owns what, and how image
+uploads (book covers and profile pictures) move through it. Parts marked
+*(planned)* do not exist yet.
 
 The database tables are described in [ERD.drawio](ERD.drawio).
 
@@ -10,8 +11,8 @@ The database tables are described in [ERD.drawio](ERD.drawio).
 ```
                          ┌──────────────────────┐
                          │      Frontend        │
-                         │ (account settings,   │
-                         │  admin book page...) │
+                         │ (browse, borrow,     │
+                         │  account, admin...)  │
                          └──────────┬───────────┘
                                     ▼
 ┌──────────────────────────────────────────────────────────────┐
@@ -20,29 +21,28 @@ The database tables are described in [ERD.drawio](ERD.drawio).
        ▼              ▼              ▼              ▼
  ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────────────┐
  │ /user    │   │ /book    │   │ /loan    │   │ /media (planned) │
- │          │   │          │   │ (planned)│   │ mediaRoutes      │
- │          │   │          │   │          │   │  + upload.single │
+ │          │   │          │   │ (planned)│   │  + upload.single │
  └────┬─────┘   └────┬─────┘   └────┬─────┘   └────────┬─────────┘
       ▼              ▼              ▼                  ▼
  ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────────────┐
- │ user     │   │ book     │   │ loan     │   │ mediaController  │
- │ Ctrl     │   │ Ctrl     │   │ Ctrl     │   │ (only one that   │
- │          │   │          │   │ (planned)│   │  uses s3Client)  │
+ │ user     │   │ book     │   │ loan     │   │ bookCoverPhotos  │
+ │ userAuth │   │ bookCopy │   │ (planned)│   │ userProfilePhotos│
  └────┬─────┘   └────┬─────┘   └────┬─────┘   └──┬───────────┬───┘
       │              │              │            │           │
       ▼              ▼              ▼            ▼           ▼
- ┌────────────────────────────────────────────────────┐ ┌──────────┐
- │ Models: userModel  bookModel  bookCopyModel        │ │ s3Client │
- │         loanModel  mediaAsset                      │ └────┬─────┘
- └─────────────────────────┬──────────────────────────┘      ▼
-                           ▼                          ┌──────────────┐
-                     ┌────────────┐                   │  R2 bucket   │
-                     │ Library.db │                   └──────▲───────┘
-                     └────────────┘                          │ public URL
-                                                    ┌────────┴───────┐
-                                                    │ Browser loads  │
-                                                    │ images directly│
-                                                    └────────────────┘
+ ┌────────────────────────────────────────────────────┐ ┌───────────┐
+ │ Models: User  Book  BookCopy  BookImage            │ │ R2Storage │
+ │         MediaAsset  Loan (planned)                 │ │ (service) │
+ └─────────────────────────┬──────────────────────────┘ └─────┬─────┘
+                           ▼                                  ▼
+                     ┌────────────┐                    ┌──────────────┐
+                     │ Library.db │                    │  R2 bucket   │
+                     └────────────┘                    └──────▲───────┘
+                                                              │ public URL
+                                                     ┌────────┴───────┐
+                                                     │ Browser loads  │
+                                                     │ images directly│
+                                                     └────────────────┘
 ```
 
 ## Layers
@@ -52,23 +52,65 @@ Each layer only talks to the layer directly below it.
 | Layer | Folder | Job |
 |---|---|---|
 | Routes | `src/routes` | Match the URL and run per-route middleware (e.g. `upload.single`, admin check). |
-| Controllers | `src/Controllers` | Read `req`, call models, talk to R2, send the response. |
-| Models | `src/Models` | Run SQL against `Library.db`. Never see `req` or files. |
+| Controllers | `src/Controllers` | Read `req`, check the input, call models and services, send the response. |
+| Models | `src/Models` | Run SQL against `Library.db`. Never see `req`, files or R2. |
+| Services | `src/services` | `R2Storage`: upload and delete files in the R2 bucket. |
 | Config | `src/config` | `env.js` (loads `.env`), `database_conn.js`, `s3Client.js`, `multerConfig.js`. |
 
-### Models
+Controllers are one file per feature, with no subfolders: `user.js`,
+`userAuth.js`, `book.js`, `bookCopy.js`, `bookCoverPhotos.js` and
+`userProfilePhotos.js`.
 
-One model class per table, all methods `static`. The exception is `BookImage`,
-a small junction table that is only used through a book, so its queries live in
-`bookModel`.
+## Models
 
-| Model | Tables |
-|---|---|
-| `userModel` | `User` (including setting `avatar_id`) |
-| `bookModel` | `Book`, `BookImage` |
-| `bookCopyModel` *(planned)* | `BookCopy` |
-| `loanModel` *(planned)* | `Loan` |
-| `mediaAsset` | `MediaAsset`: insert, get, delete only |
+One model class per table, all methods `static`. Each file is named after its
+table and exports a class of the same name, e.g. `Models/BookCopy.js` exports
+`BookCopy`.
+
+**Naming:** method parameters are camelCase (`bookId`, `publicationYear`). The
+SQL, and the rows a model returns, keep the database's snake_case names
+(`book_id`, `publication_year`). Controllers translate rows to camelCase before
+sending them, so the API is camelCase throughout.
+
+| Model | Table | Job |
+|---|---|---|
+| `User` | `User` | Accounts: create, find by email, update, delete. Setting `avatar_id` *(planned)*. |
+| `Book` | `Book` | The catalogue: list books, find by id or title, create, update, delete. |
+| `BookCopy` | `BookCopy` | Physical copies: create, view, update and delete a copy; list a book's copies and count them. Available copies *(planned)*. |
+| `BookImage` | `BookImage` | Links images to books at a position (0 is the cover). `addBookCover` saves the `MediaAsset` and `BookImage` rows in one transaction. |
+| `MediaAsset` | `MediaAsset` | Details of uploaded files: insert, get, delete. |
+| `Loan` *(planned)* | `Loan` | Who has which copy: borrow, return, a user's current loans. |
+
+### Which model does a query belong in?
+
+**Put a query in the model for what it returns**, not in every model whose
+table it reads.
+
+- *Which copies of this book are free?* returns copies, so it goes in
+  **`BookCopy`**, even though it reads `Loan` to rule out copies that are lent
+  out.
+- *What has this user borrowed?* returns loans, so it goes in **`Loan`**.
+
+`Loan` is the only link between a user and a copy. `BookCopy` never takes a
+user id.
+
+### Availability
+
+Availability is never stored. It is worked out when asked: a copy is available
+when it has no `Loan` row with `return_date IS NULL`. So the number of
+available copies is the total copies minus the unreturned loans.
+
+- **Borrowing** creates a `Loan` row for a free copy. The server picks the copy;
+  the frontend sends only the book's id, and the user id comes from the session.
+- **Returning** sets that loan's `return_date`.
+- **`BookCopy` rows only change** when the library adds, edits or removes a
+  physical copy, never on borrow or return.
+- A unique index allows only one unreturned loan per copy, so the same copy
+  can't be lent out twice at once.
+
+`BookCopy` plans two methods for this: one lists the available copies of a book
+(the borrow route takes the first one), and one counts them (for "3 of 5
+available" on the Browse page).
 
 ## Images and R2
 
@@ -77,16 +119,18 @@ a small junction table that is only used through a book, so its queries live in
 - `MediaAsset` describes the file only. Who it belongs to is stored separately:
   - Book cover: a `BookImage` row with `position = 0`.
   - Profile picture: `User.avatar_id`.
-- **Only `mediaController` uses `s3Client`**, for writing and deleting files.
+- **Only the `R2Storage` service uses `s3Client`**, for uploading and deleting
+  files. Controllers call `R2Storage`; models never touch R2. (The test route
+  `testS3Route.js` also uses the client directly; it is for testing only.)
 - The key is always generated on the backend (prefix + `crypto.randomUUID()` +
   file extension). The frontend never sends or chooses a key.
 
 ### Media routes *(planned)*
 
-| Route | Who | Form-data |
-|---|---|---|
-| `POST /media/book-cover` | Admin only | the image file + `book_id` |
-| `POST /media/avatar` | The logged-in user | the image file |
+| Route | Who | Form-data | Controller |
+|---|---|---|---|
+| `POST /media/book-cover` | Admin only | the image file + `bookId` | `addBookCover` in `bookCoverPhotos.js` (written) |
+| `POST /media/avatar` | The logged-in user | the image file | `userProfilePhotos.js` (not written yet) |
 
 Each upload is one request. A generic "upload, then attach in a second request"
 route was considered and rejected: it leaves unused files when the second
@@ -95,16 +139,25 @@ someone else's media.
 
 ### Upload flow (book cover)
 
-1. Route: multer (memory storage, 5 MB limit, images only) puts the file on `req.file`.
-2. Controller: check `book_id` exists. If not, respond 404 before uploading anything.
-3. Controller: build the key and upload to R2 with `PutObjectCommand`.
-4. `mediaAsset`: insert the `MediaAsset` row (`storage_key`, `content_type`,
-   `size_bytes`, `uploaded_by`). Take its id from `lastInsertRowid`.
-5. `bookModel`: insert the `BookImage` row (`book_id`, `position = 0`, `media_id`).
-6. Respond with the public URL.
+1. Route: multer (memory storage, 5 MB limit, images only) puts the file on
+   `req.file`.
+2. Controller: respond 400 if there is no file or `bookId` isn't a positive
+   whole number.
+3. Controller: respond 404 if the book doesn't exist, or 409 if it already has a
+   cover. Nothing has been uploaded yet at this point.
+4. Controller: build the key and upload the file with
+   `R2Storage.uploadToBucket`.
+5. `BookImage.addBookCover`: in one transaction, insert the `MediaAsset` row
+   (`storage_key`, `content_type`, `size_bytes`) and the `BookImage` row
+   (`position = 0`). `uploaded_by` is not filled in yet; it needs the user's id
+   in the session.
+6. Respond 201 with the key and the public URL.
 
-A profile picture follows the same steps, except step 5 sets `User.avatar_id`
-through `userModel`.
+If a database step fails after the upload, the controller deletes the uploaded
+file again and responds 500, so no unused file is left in the bucket.
+
+A profile picture *(planned)* follows the same steps, except step 5 sets
+`User.avatar_id` through the `User` model.
 
 ### Reading images
 
@@ -122,9 +175,12 @@ NULL, and the frontend shows a placeholder.
 
 ### Replacing and deleting
 
+`updateBookCover` in `bookCoverPhotos.js` is in progress, and `removeBookCover`
+is not written yet. The intended design:
+
 - **Replace:** upload a new file, insert a new `MediaAsset` row, point the link
   (`BookImage.media_id` or `User.avatar_id`) at it, then delete the old asset.
 - **Delete:** remove the link first, then the `MediaAsset` row (`BookImage`
-  uses `ON DELETE RESTRICT`), then the R2 object with `DeleteObjectCommand`.
-  Deleting the R2 object last means a failure leaves an unused file rather than
-  a row pointing at a missing file.
+  uses `ON DELETE RESTRICT`), then the R2 object with
+  `R2Storage.deleteBucketContent`. Deleting the R2 object last means a failure
+  leaves an unused file rather than a row pointing at a missing file.

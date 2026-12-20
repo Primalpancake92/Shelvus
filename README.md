@@ -51,7 +51,7 @@ The Home page now includes a welcome section and an initial dashboard with place
 On the backend, the database has been redesigned (see [Data model](#data-model)): users have a numeric id and a role, books have copies, loans point at a specific copy, and images are their own tables. Image uploads are being built next:
 
 - A Cloudflare R2 bucket holds the image files, and `multer` reads uploaded files from form-data requests.
-- `MediaAssetModel` records each uploaded file, and `BookImageModel` links images to books. Saving a cover writes both rows in one transaction, so they're saved together or not at all.
+- The `MediaAsset` model records each uploaded file, and the `BookImage` model links images to books. Saving a cover writes both rows in one transaction, so they're saved together or not at all.
 - The `R2Storage` service is the only code that talks to the bucket (upload and delete).
 - The book cover upload controller is written: it checks the request, uploads the file, saves it to the database, and deletes the file again if the database step fails. Its route (`POST /media/book-cover`) isn't connected yet.
 
@@ -272,7 +272,11 @@ Shelvus/
 - [x] Account icon and dropdown popup styling
 - [x] Account dropdown transition and outside-click handling
 - [x] Database redesign: user ids and roles, book copies, loans per copy, image tables
-- [x] Image storage groundwork: R2 client, `MediaAssetModel`, `BookImageModel` and the `R2Storage` service
+- [x] Image storage groundwork: R2 client, `MediaAsset` and `BookImage` models, and the `R2Storage` service
+- [x] `BookCopy` model: create, view, update and delete copies; list a book's copies and count them
+- [ ] Available copies: list and count the copies of a book that have no unreturned loan. This lives in the `BookCopy` model, because it returns copies; `Loan` only records which user has which copy
+- [ ] `Loan` model: borrow (lend a free copy to the logged-in user), return (set `return_date`), and list a user's current loans
+- [ ] Books list route with availability (e.g. "3 of 5 available") for the Browse page
 - [ ] Book cover upload: `POST /media/book-cover` (controller written; route not connected yet)
 - [ ] Show book covers in the UI
 - [ ] Profile picture upload: `POST /media/avatar`

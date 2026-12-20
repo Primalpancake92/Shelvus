@@ -24,17 +24,26 @@ class BookCopyModel {
 
     static viewBookCopy = (id) => {
         const prepStmt = db.prepare(`
-            SELECT barcode, condition
+            SELECT id, book_id, barcode, condition
             FROM BookCopy
             WHERE id = ?
         `);
 
         const bookCopy = prepStmt.get(id);
 
-        return bookCopy;
+        if (!bookCopy) {
+            throw new Error(`There are no book copies that are with the id ${id}`);
+        }
+
+        return {
+            id: bookCopy.id,
+            book_id: bookCopy.book_id,
+            barcode: bookCopy.barcode,
+            condition: bookCopy.condition
+        };
     };
 
-    static vewBookCopies = () => {
+    static viewBookCopies = () => {
         const prepStmt = db.prepare(`
             SELECT * FROM BookCopy
         `);
@@ -45,19 +54,11 @@ class BookCopyModel {
     };
 
     static updateBookCopy = (id, { bookId, barcode, condition }) => {
-        if (!bookId) {
-            throw new Error("The book id field was left empty. Please include it.");
-        }
-
         if (!id) {
             throw new Error("You must provide the BookCopy id.");
         }
 
         const bookCopy = this.viewBookCopy(id);
-
-        if (!bookCopy) {
-            throw new Error(`No entry was found in BookCopy for ${id}.`);
-        }
 
         const prepStmt = db.prepare(`
             UPDATE BookCopy
@@ -69,7 +70,7 @@ class BookCopyModel {
                 id = ?
         `);
 
-        return prepStmt.run(bookId, barcode, condition, id);
+        return prepStmt.run(bookId, barcode, condition, bookCopy.id);
     };
 
     static deleteBookCopy = (id) => {
@@ -79,10 +80,15 @@ class BookCopyModel {
 
         const bookCopy = this.viewBookCopy(id);
 
-        if (!bookCopy) {
-            throw new Error(`There is no BookCopy entry that exists for ${id}.`);
-        }
+        const prepStmt = db.prepare(`
+            DELETE FROM BookCopy
+            WHERE id = ?
+        `);
 
-        const prepStmt = ;
+        const deletedBookCopy = prepStmt.run(bookCopy.id);
+
+        return deletedBookCopy;
     }
 }
+
+export default BookCopyModel;

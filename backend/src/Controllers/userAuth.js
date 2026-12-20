@@ -72,8 +72,8 @@ const registerUser = async (req, res) => {
 
     try {
         await User.createNewUser({
-            email, first_name: firstName, last_name: lastName, 
-            username, password, account_active: accountActive
+            email, firstName, lastName,
+            username, password, accountActive
         });
 
         return res.status(201).json({

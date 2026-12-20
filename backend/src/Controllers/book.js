@@ -12,7 +12,7 @@ const addBook = (req, res) => {
     }
 
     try {
-        Book.createBook({ genre, title, publication_year: publicationYear });
+        Book.createBook({ genre, title, publicationYear });
 
         const bookAdded = Book.getBookByTitle(title);
 
@@ -123,7 +123,7 @@ const updateBook = (req, res) => {
     }
 
     try {
-        const book = Book.updateBookDetails(title, { publication_year: publicationYear, genre });
+        const book = Book.updateBookDetails(title, { publicationYear, genre });
 
         if (!book) {
             return res.status(400).json({
@@ -133,7 +133,7 @@ const updateBook = (req, res) => {
         }
 
         const updatedBook = Book.updateBookDetails(
-            title, { publication_year: publicationYear, genre }
+            title, { publicationYear, genre }
         );
 
         return res.status(200).json({

@@ -117,7 +117,7 @@ const updateUser = async (req, res) => {
 
     try {
         User.updateDetails(email, {
-            first_name: firstName, last_name: lastName, username, password
+            firstName, lastName, username, password
         });
         
         const user = await User.findByEmail(email);

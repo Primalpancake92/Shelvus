@@ -1,15 +1,16 @@
 import db from "../config/database_conn.js";
+import Book from "./Book.js";
 
 /*
     In this class it contains the methods interact with the database entity,
     BookCopy. This static class allows the controller to modify the database 
     via this class, and ultimately allow the user to then loan the book.
 
-    The checking of the book will be done by the BookModel entity, in the 
+    The checking of the book will be done by the Book entity, in the 
     controller. This method is the 'getBookById' method.
 */
 
-class BookCopyModel {
+class BookCopy {
     // This method creates the BookCopy table entry
     static createBookCopy = ({ bookId, barcode, condition }) => {
 
@@ -43,13 +44,28 @@ class BookCopyModel {
         };
     };
 
-    static viewBookCopiesViaBookId = (book_id) => {
-        if (!book_id) throw new Error(`There was no book id provided.`);
+    static viewBookCopiesViaBookId = (bookId) => {
+        if (!bookId) throw new Error(`There was no book id provided.`);
 
         const prepStmt = db.prepare(`
             SELECT
-                
+                id,
+                book_id,
+                barcode
+            FROM BookCopy
+            WHERE book_id = ?
+            ORDER BY barcode
         `);
+
+        // we would need to check if the book exists from book model
+
+        const book = Book.getBookById(bookId);
+
+        if (!book) throw new Error(`There is no book with the ID ${bookId}`);
+
+        const foundCopies = prepStmt.all(bookId);
+
+        return foundCopies;
     }
 
     static viewBookCopies = () => {
@@ -97,18 +113,26 @@ class BookCopyModel {
         const deletedBookCopy = prepStmt.run(bookCopy.id);
 
         return deletedBookCopy;
-    }
+    };
 
-    static countNumberOfCopies = (id) => {
-        if (!id) throw new Error(`There are no book copies with the id ${id}`);
+    /*
+        This method is the method that does the counting. The method 
+        viewBookCopiesViaId returns the table rows that contain the matching 
+        books from BookCopy via the book_id. 
 
-        const bookCopy = 
+        This method creates a new data frame that is counting the number of rows
+        that are returned from viewBookCopiesViaId via the length property.
+    */
 
-        const numberOfBookCopies = db.prepare(`
-            SELECT 
-                
+    static countNumberOfCopies = (bookId) => {
+        if (!bookId) throw new Error(`
+            There are no book copies with the id ${bookId}
         `);
-    }
+
+        const bookCopies = this.viewBookCopiesViaBookId(bookId);
+
+        return bookCopies.length;
+    };
 }
 
-export default BookCopyModel;
+export default BookCopy;

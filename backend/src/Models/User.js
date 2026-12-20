@@ -1,9 +1,9 @@
 import db from "../config/database_conn.js";
 
-class UserModel {
+class User {
     static createNewUser = ({
-        email, first_name, last_name, username,
-        password, account_active=1
+        email, firstName, lastName, username,
+        password, accountActive = 1
     }) => {
         const prepStmt = db.prepare(
             `INSERT INTO User (
@@ -12,8 +12,8 @@ class UserModel {
             ) VALUES (?, ?, ?, ?, ?, ?)`
         );
 
-        const info = prepStmt.run(email, first_name, last_name, username,
-        password, account_active);
+        const info = prepStmt.run(email, firstName, lastName, username,
+        password, accountActive);
 
         return info;
     };
@@ -45,13 +45,13 @@ class UserModel {
         return numbersFound > 0;
     };
 
-    static updateDetails = (email, { first_name, last_name, username,
+    static updateDetails = (email, { firstName, lastName, username,
     password }) => {
         const currentUser = this.findByEmail(email);
         if (!currentUser) return;
 
-        const firstName = first_name ?? currentUser.first_name;
-        const lastName = last_name ?? currentUser.last_name;
+        const newFirstName = firstName ?? currentUser.first_name;
+        const newLastName = lastName ?? currentUser.last_name;
         const newUsername = username ?? currentUser.username;
         const newPassword = password ?? currentUser.password;
 
@@ -64,7 +64,7 @@ class UserModel {
             WHERE email = ?
         `);
 
-        const updatedInfo = prepStmt.run(firstName, lastName, newUsername,
+        const updatedInfo = prepStmt.run(newFirstName, newLastName, newUsername,
             newPassword, email
         );
             
@@ -101,4 +101,4 @@ class UserModel {
     };
 }
 
-export default UserModel;
+export default User;

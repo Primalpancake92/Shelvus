@@ -1,6 +1,6 @@
 import MediaAsset from "../Models/MediaAsset.js";
-import BookModel from "../Models/Book.js";
-import BookImageModel from "../Models/BookImage.js";
+import Book from "../Models/Book.js";
+import BookImage from "../Models/BookImage.js";
 import path from "path";
 import crypto from "crypto";
 import R2Storage from "../services/R2/r2Storage.js";
@@ -30,7 +30,7 @@ const addBookCover = async (req, res) => {
     let uploaded = false; // This is the upload to the R2 bucket.
 
     try {
-        const book = BookModel.getBookById(bookId);
+        const book = Book.getBookById(bookId);
 
         if (!book) {
             return res.status(404).json({
@@ -54,7 +54,7 @@ const addBookCover = async (req, res) => {
         // Create the entry on the the BookImage entity
         // Then link it to the BookImage entity
         
-        BookImageModel.addBookCover({ bookId, storageKey, contentType, sizeBytes });
+        BookImage.addBookCover({ bookId, storageKey, contentType, sizeBytes });
 
         return res.status(201).json({
             status: "Success",
@@ -107,7 +107,7 @@ const updateBookCover = async (req, res) => {
     let updated = false;
 
     try {
-        const book = BookModel.getBookById(bookIdToNumber);
+        const book = Book.getBookById(bookIdToNumber);
 
         if (!book) {
             return res.status(404).json({
@@ -117,7 +117,7 @@ const updateBookCover = async (req, res) => {
             })
         }
 
-        const bookCover = BookImageModel.getBookImageAtPosition(
+        const bookCover = BookImage.getBookImageAtPosition(
             { bookId: book.id, position: 0 }
         );
 
@@ -139,7 +139,7 @@ const updateBookCover = async (req, res) => {
         await R2Storage.uploadToBucket(storageKey, buffer, mimetype);
         updated = true;
 
-        BookImageModel.updateBookImage({
+        BookImage.updateBookImage({
             bookId: book.id,
             position: 0,
             mediaId: newBookCover.lastInsertRowid

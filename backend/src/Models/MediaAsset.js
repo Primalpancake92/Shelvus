@@ -1,6 +1,6 @@
 import db from "../config/database_conn.js";
 
-class MediaAssetModel {
+class MediaAsset {
     static getAllMedia = () => {
         const prepStmt = db.prepare(`
             SELECT * FROM MediaAsset
@@ -138,4 +138,4 @@ class MediaAssetModel {
     };
 }
 
-export default MediaAssetModel;
+export default MediaAsset;

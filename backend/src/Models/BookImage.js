@@ -1,7 +1,7 @@
 import db from "../config/database_conn.js";
-import MediaAssetModel from "./MediaAsset.js";
+import MediaAsset from "./MediaAsset.js";
 
-class BookImageModel {
+class BookImage {
     // This is the create operation that links an existing media asset to a
     // book at a position (position 0 is the cover).
     static addBookImage = ({ bookId, position, mediaId }) => {
@@ -20,7 +20,7 @@ class BookImageModel {
     // saved or neither is. Returns the new media id.
     static addBookCover = ({ bookId, storageKey, contentType, sizeBytes }) => {
         const saveCover = db.transaction(() => {
-            const createdMedia = MediaAssetModel.createMediaAsset({
+            const createdMedia = MediaAsset.createMediaAsset({
                 storageKey, contentType, sizeBytes
             });
 
@@ -118,4 +118,4 @@ class BookImageModel {
     };
 }
 
-export default BookImageModel;
+export default BookImage;

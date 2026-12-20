@@ -1,6 +1,6 @@
 import db from "../config/database_conn.js";
 
-class BookModel {
+class Book {
     // This is the read operation that returns all books
     static getAllBooks = () => {
         const prepStmt = db.prepare(`
@@ -35,7 +35,7 @@ class BookModel {
     };
 
     // This method creates a new book
-    static createBook = ({ title, genre, publication_year }) => {
+    static createBook = ({ title, genre, publicationYear }) => {
         // error management is performed by the router objects.
         // The router manages whether or not the user is an admin.
         const prepStmt = db.prepare(`
@@ -43,13 +43,13 @@ class BookModel {
             VALUES (?, ?, ?)
         `);
 
-        const newBook = prepStmt.run(title, genre, publication_year);
+        const newBook = prepStmt.run(title, genre, publicationYear);
 
         return newBook;
     };
 
     // Update method for the database
-    static updateBookDetails = (title, {genre, publication_year}) => {
+    static updateBookDetails = (title, { genre, publicationYear }) => {
         const book = this.getBookByTitle(title);
 
         if (!book) {
@@ -58,7 +58,7 @@ class BookModel {
         }
 
         const newGenre = genre ?? book.genre;
-        const newPubYear = publication_year ?? book.publication_year;
+        const newPubYear = publicationYear ?? book.publication_year;
 
         const prepStmt = db.prepare(`
             UPDATE Book
@@ -95,4 +95,4 @@ class BookModel {
     };
 }
 
-export default BookModel;
+export default Book;

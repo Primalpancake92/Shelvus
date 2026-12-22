@@ -32,7 +32,7 @@ The database tables are described in [ERD.drawio](ERD.drawio).
       ▼              ▼              ▼            ▼           ▼
  ┌────────────────────────────────────────────────────┐ ┌───────────┐
  │ Models: User  Book  BookCopy  BookImage            │ │ R2Storage │
- │         MediaAsset  Loan (planned)                 │ │ (service) │
+ │         MediaAsset  Loan                           │ │ (service) │
  └─────────────────────────┬──────────────────────────┘ └─────┬─────┘
                            ▼                                  ▼
                      ┌────────────┐                    ┌──────────────┐
@@ -79,7 +79,7 @@ sending them, so the API is camelCase throughout.
 | `BookCopy` | `BookCopy` | Physical copies: create, view, update and delete a copy; list a book's copies and count them. Available copies *(planned)*. |
 | `BookImage` | `BookImage` | Links images to books at a position (0 is the cover). `addBookCover` saves the `MediaAsset` and `BookImage` rows in one transaction. |
 | `MediaAsset` | `MediaAsset` | Details of uploaded files: insert, get, delete. |
-| `Loan` *(planned)* | `Loan` | Who has which copy: borrow, return, a user's current loans. |
+| `Loan` | `Loan` | Who has which copy: create, view, update and delete loans; a user's borrowing history; one loan's details. Returning *(planned)*. |
 
 ### Which model does a query belong in?
 
@@ -111,6 +111,36 @@ available copies is the total copies minus the unreturned loans.
 `BookCopy` plans two methods for this: one lists the available copies of a book
 (the borrow route takes the first one), and one counts them (for "3 of 5
 available" on the Browse page).
+
+### Loan model
+
+| Method | Takes | Returns |
+|---|---|---|
+| `getAllLoans` | nothing | Every loan row. |
+| `getLoanById` | `loanId` | One loan row, or `undefined`. |
+| `createLoan` | `{ bookCopyId, userId, borrowDate, dueDate }` | The insert result. `borrowDate` defaults to now when left out. |
+| `updateLoan` | `{ id, userId, bookCopyId, borrowDate, dueDate }` | The update result. |
+| `deleteLoan` | `loanId` | The delete result. |
+| `getBorrowedBooksViaId` | `userId` | The user's borrowing history: one row per loan with the loan id, dates and the book's title and ISBN. `[]` if they have none. |
+| `getBorrowedBookDetails` | `loanId` | One loan with the book's title, author, ISBN, genre and year, or `undefined`. |
+| `returnLoan` *(planned)* | `loanId` | Sets `return_date` to now, only while it is still NULL, so a loan can't be returned twice. |
+
+**History details use the loan id, not the copy id.** Each row in the history
+is a loan, and the history query already returns its `id`. A copy is borrowed
+many times over its life, so looking up by copy id can return an older loan,
+possibly someone else's.
+
+**Rules live in the controller, not the model.** The model runs one query per
+method. The loan controller *(planned)* checks, before calling it:
+
+- Borrowing: the account is active and the book has a free copy. The unique
+  index on active loans also stops a copy being lent twice.
+- Returning and viewing one loan: the loan exists and belongs to the logged-in
+  user (or the user is an admin). `getBorrowedBookDetails` should also return
+  `user_id` so this can be checked.
+
+If these rules grow (loan limits, overdue fines), they move into a service in
+`src/services`, not a subclass of `Loan`.
 
 ## Images and R2
 

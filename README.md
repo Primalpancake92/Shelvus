@@ -36,7 +36,7 @@ It's also a full-stack learning project: a React frontend and an Express + SQLit
 | 🖼️ | **Book covers** | Every book can have a cover image (and more images later). Images are stored in a Cloudflare R2 bucket and load straight from its public URL; the database keeps each image's storage key and which book it belongs to. | 🛠️ Backend in progress |
 | 🙂 | **Profile pictures** | Readers can upload a profile picture, stored the same way as book covers. | 🧱 Database ready; upload pending |
 | 🔎 | **Browse & search** | Search the collection and filter by genre, author or publication year. | 🧱 Page scaffolded |
-| 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🧱 Database ready; API and UI pending |
+| 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🛠️ `Loan` model started; return, routes and UI pending |
 | 👤 | **Your library** | See your current loans, due dates and full borrowing history in one place. | 📝 Planned |
 | 📊 | **Reading insights** | Books borrowed, returns, and your most-read genres at a glance. | 📝 Planned |
 
@@ -54,6 +54,8 @@ On the backend, the database has been redesigned (see [Data model](#data-model))
 - The `MediaAsset` model records each uploaded file, and the `BookImage` model links images to books. Saving a cover writes both rows in one transaction, so they're saved together or not at all.
 - The `R2Storage` service is the only code that talks to the bucket (upload and delete).
 - The book cover upload controller is written: it checks the request, uploads the file, saves it to the database, and deletes the file again if the database step fails. Its route (`POST /media/book-cover`) isn't connected yet.
+
+The `Loan` model has also been started. It can create, read, update and delete loans, list a user's borrowing history with book details, and get the details of a single loan. Returning a book, and the checkout rules (is the account active, is the copy free), come next.
 
 The design is written up in [`docs/backend-architecture.md`](docs/backend-architecture.md).
 
@@ -237,7 +239,7 @@ Shelvus/
 │       ├── config/           # Database connection, .env loading, R2 (S3) client, multer upload settings
 │       ├── Controllers/      # Request handlers, one file per feature (book, bookCopy, user, userAuth, bookCoverPhotos)
 │       ├── Database/         # Schema, sample users and books, start-up script
-│       ├── Models/           # One class per table: User, Book, BookCopy, BookImage, MediaAsset
+│       ├── Models/           # One class per table: User, Book, BookCopy, BookImage, MediaAsset, Loan
 │       ├── routes/           # API routes
 │       ├── services/R2/      # R2Storage: upload and delete files in the bucket
 │       └── utils/            # Shared helpers
@@ -275,7 +277,9 @@ Shelvus/
 - [x] Image storage groundwork: R2 client, `MediaAsset` and `BookImage` models, and the `R2Storage` service
 - [x] `BookCopy` model: create, view, update and delete copies; list a book's copies and count them
 - [ ] Available copies: list and count the copies of a book that have no unreturned loan. This lives in the `BookCopy` model, because it returns copies; `Loan` only records which user has which copy
-- [ ] `Loan` model: borrow (lend a free copy to the logged-in user), return (set `return_date`), and list a user's current loans
+- [x] `Loan` model: create, view, update and delete loans; a user's borrowing history with book details; one loan's details by loan id
+- [ ] `Loan` model: `returnLoan` (set `return_date`), and add `return_date` and newest-first ordering to the borrowing history
+- [ ] Loan controller and routes: borrow (lend a free copy to the logged-in user), return, history, and one loan's details, with the checks in the controller (account active, copy free, the loan belongs to the logged-in user)
 - [ ] Books list route with availability (e.g. "3 of 5 available") for the Browse page
 - [ ] Book cover upload: `POST /media/book-cover` (controller written; route not connected yet)
 - [ ] Show book covers in the UI

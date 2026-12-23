@@ -22,7 +22,7 @@ const loginUser = async (req, res) => {
             });
         }
 
-        req.session.id = user.id;
+        req.session.userId = user.id;
         req.session.email = user.email;
         req.session.username = user.username;
         req.session.firstName = user.first_name;
@@ -41,7 +41,7 @@ const loginUser = async (req, res) => {
                 message: "Login successful!",
                 user: {
                     session: {
-                        userId: req.session.id,
+                        userId: req.session.userId,
                         email: req.session.email,
                         firstName: req.session.firstName,
                         lastName: req.session.lastName,
@@ -50,7 +50,6 @@ const loginUser = async (req, res) => {
                 }
             });
         });
-
     } catch (err) {
         return res.status(500).json({
             status: "Error",

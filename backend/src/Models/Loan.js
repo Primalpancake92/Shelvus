@@ -1,6 +1,5 @@
 import db from "../config/database_conn.js";
 import User from "./User.js";
-import Book from "./Book.js";
 import BookCopy from "./BookCopy.js";
 
 class Loan {
@@ -14,7 +13,13 @@ class Loan {
 
     static getLoanById = (loanId) => {
         const prepStmt = db.prepare(`
-            SELECT * FROM Loan
+            SELECT
+                copy_id,
+                user_id,
+                borrow_date,
+                due_date,
+                return_date
+            FROM Loan
             WHERE id = ?
         `);
 
@@ -106,6 +111,34 @@ class Loan {
         return borrowedBookDetails;
     };
 
+    /*
+        borrowBook: lends a free copy of a book to the logged-in user.
+
+        Route:    POST /borrow
+        Session:  userId
+        Body:     bookId, loanDuration (whole weeks, 1 to 4)
+
+        Flow:
+        1. Get userId from the session.
+             Missing -> 401
+        2. Get bookId and loanDuration from the body and check them.
+             Missing or invalid -> 400
+        3. Find the user with User.getUserById(userId).
+             Not found or inactive -> 403
+        4. Find the book with Book.getBookById(bookId).
+             Not found -> 404
+        5. Get the free copies with BookCopy.viewAvailableBookCopies(bookId).
+             Empty array -> 409
+        6. Take the first free copy. Its id is the bookCopyId.
+        7. Save the loan with
+           Loan.createLoan({ userId, bookCopyId }, loanDuration).
+        8. Reply with the new loan's id (lastInsertRowid) -> 201
+
+        Errors:
+        - Copy was just taken (SQLITE_CONSTRAINT_UNIQUE) -> 409
+        - Anything else: log it, send a general message -> 500
+    */
+
     static createLoan = ({ userId, bookCopyId }, loanDuration) => {
         // find the user to see if they exist in the user table
         const userFound = User.getUserById(userId);
@@ -116,17 +149,61 @@ class Loan {
 
         const bookCopyFound = BookCopy.viewBookCopy(bookCopyId);
 
-
         if (!bookCopyFound) {
-            throw new Error(`There is no book that exists with ID ${bookId}`);
+            throw new Error(`There is no book that exists with ID ${bookCopyId}`);
         }
 
         const prepStmt = db.prepare(`
             INSERT INTO Loan (
                 user_id, copy_id, borrow_date, due_date, return_date
-            ) VALUES (?, ?, 'now', )
+            ) VALUES (
+                ?, ?, DATETIME('now'), DATETIME('now', ?), NULL
+            )
         `);
-    }
+
+        const createdLoan = prepStmt.run(
+            userId, bookCopyId, `+${loanDuration * 7} days`
+        );
+
+        return createdLoan;
+    };
+
+    static returnBook = ({ userId, loanId }) => {
+        // Find the user first
+        const userFound = User.getUserById(userId);
+
+        // If not found, throw an error
+        if (!userFound) {
+            throw new Error(`There are no users with the ID ${userId}`);
+        }
+
+        // Find the loan
+        const foundLoan = this.getLoanById(loanId);
+
+        // If not found, throw an error
+        if (!foundLoan) {
+            throw new Error(`There are no loans with the ID ${loanId}`);
+        }
+
+        // have to find if the user borrowed that book or not
+        if (foundLoan.user_id !== userId) {
+            throw new Error(`The user never borrowed this book.`);
+        }
+
+        if (foundLoan.return_date !== null) {
+            throw new Error("This book loan has already been returned.");
+        }
+
+        const prepStmt = db.prepare(`
+            UPDATE Loan
+            SET return_date = DATETIME('now')
+            WHERE id = ?
+        `);
+
+        const returnedLoan = prepStmt.run(loanId);
+
+        return returnedLoan;
+    };
 }
 
 

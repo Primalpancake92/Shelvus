@@ -90,7 +90,7 @@ class Book {
         `);
 
         const deletedBook = prepStmt.run(title);
-        
+
         return deletedBook;
     };
 }

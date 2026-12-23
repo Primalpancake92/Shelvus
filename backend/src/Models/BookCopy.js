@@ -3,10 +3,10 @@ import Book from "./Book.js";
 
 /*
     In this class it contains the methods interact with the database entity,
-    BookCopy. This static class allows the controller to modify the database 
+    BookCopy. This static class allows the controller to modify the database
     via this class, and ultimately allow the user to then loan the book.
 
-    The checking of the book will be done by the Book entity, in the 
+    The checking of the book will be done by the Book entity, in the
     controller. This method is the 'getBookById' method.
 */
 
@@ -63,11 +63,11 @@ class BookCopy {
 
         const prepStmt = db.prepare(`
             UPDATE BookCopy
-            SET 
+            SET
                 book_id = ?,
                 barcode = ?,
                 condition = ?
-            WHERE 
+            WHERE
                 id = ?
         `);
 
@@ -116,9 +116,9 @@ class BookCopy {
     };
 
     /*
-        This method is the method that does the counting. The method 
-        viewBookCopiesViaId returns the table rows that contain the matching 
-        books from BookCopy via the book_id. 
+        This method is the method that does the counting. The method
+        viewBookCopiesViaId returns the table rows that contain the matching
+        books from BookCopy via the book_id.
 
         This method creates a new data frame that is counting the number of rows
         that are returned from viewBookCopiesViaId via the length property.
@@ -132,6 +132,28 @@ class BookCopy {
         const bookCopies = this.viewBookCopiesViaBookId(bookId);
 
         return bookCopies.length;
+    };
+
+    static viewAvailableBookCopies = (bookId) => {
+        // select the copies that have no return date.
+        const prepStmt = db.prepare(`
+            SELECT
+                id,
+                book_id,
+                barcode
+            FROM BookCopy
+            WHERE book_id = ?
+                AND id NOT IN (
+                    SELECT copy_id
+                    FROM Loan
+                    WHERE return_date IS NULL
+                )
+            ORDER BY barcode
+        `);
+
+        const availableCopies = prepStmt.all(bookId);
+
+        return availableCopies;
     };
 }
 

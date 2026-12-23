@@ -1,11 +1,14 @@
 import db from "../config/database_conn.js";
+import User from "./User.js";
+import Book from "./Book.js";
+import BookCopy from "./BookCopy.js";
 
 class Loan {
     static getAllLoans = () => {
         const prepStmt = db.prepare(`
             SELECT * FROM Loan
         `);
-        
+
         return prepStmt.all();
     };
 
@@ -20,19 +23,6 @@ class Loan {
         return loan;
     };
 
-    static createLoan = (loan) => {
-        const { bookCopyId, userId, borrowDate, dueDate } = loan;
-        
-        const prepStmt = db.prepare(`
-            INSERT INTO Loan (copy_id, user_id, borrow_date, due_date)
-            VALUES (?, ?, COALESCE(?, datetime('now')), ?)
-        `);
-        
-        const createdLoan = prepStmt.run(bookCopyId, userId, borrowDate, dueDate);
-
-        return createdLoan;
-    };
-
     static updateLoan = (loan) => {
         const { id, userId, bookCopyId, borrowDate, dueDate } = loan;
 
@@ -43,7 +33,7 @@ class Loan {
         `);
 
         const updatedLoan = prepStmt.run(bookCopyId, userId, borrowDate, dueDate, id);
-        
+
         return updatedLoan;
     };
 
@@ -58,7 +48,7 @@ class Loan {
         return deletedLoan;
     };
 
-    /* 
+    /*
     This method works by the user accessing their account and accessing the borrowing
     history. These will show the different books they have borrowed and their details.
     Thinking on whether I should include the details of the book too.
@@ -85,18 +75,18 @@ class Loan {
         return borrowedBooks;
     };
 
-    /* 
+    /*
     This method works by the user clicking on a specific log on their borrow history.
     Once the user clicks on it, it uses the book copy id data that is already stored on
     the div element that is rendered from the HTTP fetch from getBorrowedBooksViaId.
-    
+
     This method essentially forms the basis of the frontend rendering the loan id,
     the title of the book, the book author, isbn, genre, and the publication year.
     */
 
     static getBorrowedBookDetails = (loanId) => {
         const prepStmt = db.prepare(`
-            SELECT 
+            SELECT
                 l.id,
                 b.title,
                 b.author,
@@ -115,6 +105,29 @@ class Loan {
 
         return borrowedBookDetails;
     };
+
+    static createLoan = ({ userId, bookCopyId }, loanDuration) => {
+        // find the user to see if they exist in the user table
+        const userFound = User.getUserById(userId);
+
+        if (!userFound) {
+            throw new Error(`There is no user with the user ID ${userId}`);
+        }
+
+        const bookCopyFound = BookCopy.viewBookCopy(bookCopyId);
+
+
+        if (!bookCopyFound) {
+            throw new Error(`There is no book that exists with ID ${bookId}`);
+        }
+
+        const prepStmt = db.prepare(`
+            INSERT INTO Loan (
+                user_id, copy_id, borrow_date, due_date, return_date
+            ) VALUES (?, ?, 'now', )
+        `);
+    }
 }
+
 
 export default Loan;

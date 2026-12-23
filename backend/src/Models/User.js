@@ -7,8 +7,9 @@ class User {
     }) => {
         const prepStmt = db.prepare(
             `INSERT INTO User (
-                email, first_name, last_name, 
+                email, first_name, last_name,
                 username, password, account_active
+
             ) VALUES (?, ?, ?, ?, ?, ?)`
         );
 
@@ -16,6 +17,22 @@ class User {
         password, accountActive);
 
         return info;
+    };
+
+    static getUserById = (id) => {
+        const prepStmt = db.prepare(`
+            SELECT
+                username,
+                email,
+                first_name,
+                last_name
+            FROM USER
+            WHERE id = ?
+        `);
+
+        const user = prepStmt.get(id);
+
+        return user;
     };
 
     static findByEmail = (email) => {
@@ -30,7 +47,7 @@ class User {
         const prepStmt = db.prepare(`
             SELECT * FROM User
         `);
-        
+
         return prepStmt.all();
     };
 
@@ -67,7 +84,7 @@ class User {
         const updatedInfo = prepStmt.run(newFirstName, newLastName, newUsername,
             newPassword, email
         );
-            
+
         return updatedInfo.changes;
     };
 

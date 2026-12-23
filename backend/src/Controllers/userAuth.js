@@ -22,6 +22,7 @@ const loginUser = async (req, res) => {
             });
         }
 
+        req.session.id = user.id;
         req.session.email = user.email;
         req.session.username = user.username;
         req.session.firstName = user.first_name;
@@ -34,12 +35,13 @@ const loginUser = async (req, res) => {
                     message: "Failed to establish user session."
                 });
             }
-            
+
             return res.status(200).json({
                 status: "Success",
                 message: "Login successful!",
                 user: {
                     session: {
+                        userId: req.session.id,
                         email: req.session.email,
                         firstName: req.session.firstName,
                         lastName: req.session.lastName,
@@ -60,8 +62,8 @@ const loginUser = async (req, res) => {
 
 const registerUser = async (req, res) => {
     const {
-        email, firstName, lastName, 
-        username, password, accountActive 
+        email, firstName, lastName,
+        username, password, accountActive
     } = req.body;
 
     if (!email || !password || !firstName || !lastName || !username) {

@@ -25,7 +25,8 @@ class User {
                 username,
                 email,
                 first_name,
-                last_name
+                last_name,
+                account_active
             FROM USER
             WHERE id = ?
         `);

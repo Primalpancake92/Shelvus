@@ -1,4 +1,4 @@
-import Loan from "../Models/Loans.js";
+import Loan from "../Models/Loan.js";
 import BookCopy from "../Models/BookCopy.js";
 import Book from "../Models/Book.js";
 

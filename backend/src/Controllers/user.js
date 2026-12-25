@@ -36,7 +36,7 @@ const findUserByEmail = async (req, res) => {
             message: "You have not entered an email address."
         });
     }
-    
+
     try {
         const foundUser = await User.findByEmail(email);
 
@@ -85,7 +85,7 @@ const getUserBySession = async (req, res) => {
             firstName: user.first_name,
             lastName: user.last_name
         });
-        
+
     } catch (err) {
         return res.status(500).json({
             message: "Server could not process this request.",
@@ -96,8 +96,8 @@ const getUserBySession = async (req, res) => {
 
 const updateUser = async (req, res) => {
     const {
-        email, firstName, lastName, 
-        username, password 
+        email, firstName, lastName,
+        username, password
     } = req.body;
 
     if (!email || !username) {
@@ -105,9 +105,9 @@ const updateUser = async (req, res) => {
             message: "Plesae fill in the required fields."
         });
     }
-    
+
     const usersFound = await User.isUserUnique(email, username);
-    
+
     if (usersFound) {
         return res.status(400).json({
             message: `Email (${email}) and username (${username}) already
@@ -119,7 +119,7 @@ const updateUser = async (req, res) => {
         User.updateDetails(email, {
             firstName, lastName, username, password
         });
-        
+
         const user = await User.findByEmail(email);
 
         return res.status(200).json({

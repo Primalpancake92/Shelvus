@@ -36,26 +36,32 @@ It's also a full-stack learning project: a React frontend and an Express + SQLit
 | 🖼️ | **Book covers** | Every book can have a cover image (and more images later). Images are stored in a Cloudflare R2 bucket and load straight from its public URL; the database keeps each image's storage key and which book it belongs to. | 🛠️ Backend in progress |
 | 🙂 | **Profile pictures** | Readers can upload a profile picture, stored the same way as book covers. | 🧱 Database ready; upload pending |
 | 🔎 | **Browse & search** | Search the collection and filter by genre, author or publication year. | 🧱 Page scaffolded |
-| 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🛠️ `Loan` model started; return, routes and UI pending |
+| 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🛠️ Backend logic done; return route and UI pending |
 | 👤 | **Your library** | See your current loans, due dates and full borrowing history in one place. | 📝 Planned |
 | 📊 | **Reading insights** | Books borrowed, returns, and your most-read genres at a glance. | 📝 Planned |
 
 ## Current progress
 
-Shelvus currently has a working landing page and authentication flow backed by Express sessions. The backend includes user and book endpoints, sample data, and the relational borrowing schema with database-level loan rules.
+Shelvus currently has a working landing page and authentication flow backed by Express sessions. The backend includes user, book and borrowing endpoints, sample users and books, and the relational borrowing schema with database-level loan rules.
 
-The logged-in frontend structure is now in place. Home, Browse, Borrow, Return and Account routes render inside a shared layout and navbar. The navbar fetches and displays the current user's name. The account dropdown has a filled profile icon, popup styling, animated transitions and outside-click handling; its Settings, History and Logout destinations still need their routes and behaviour.
+The logged-in frontend structure is now in place. Home, Browse, Borrow, Return and Account routes render inside a shared layout and navbar. The navbar fetches and displays the current user's name. The account dropdown has a filled profile icon, popup styling, animated transitions and outside-click handling. Logout works and My Account opens the account page, but My Settings and History don't have pages yet.
 
 The Home page now includes a welcome section and an initial dashboard with placeholder statistics. Browse, Borrow and Return remain early scaffolds, while Account contains an initial form. Catalogue browsing, borrowing workflows, loan history and dashboard statistics have not yet been connected to the API.
 
-On the backend, the database has been redesigned (see [Data model](#data-model)): users have a numeric id and a role, books have copies, loans point at a specific copy, and images are their own tables. Image uploads are being built next:
+On the backend, the database has been redesigned (see [Data model](#data-model)): users have a numeric id and a role, books have copies, loans point at a specific copy, and images are their own tables. Image uploads are partly built, and paused while borrowing and returning are finished:
 
 - A Cloudflare R2 bucket holds the image files, and `multer` reads uploaded files from form-data requests.
 - The `MediaAsset` model records each uploaded file, and the `BookImage` model links images to books. Saving a cover writes both rows in one transaction, so they're saved together or not at all.
 - The `R2Storage` service is the only code that talks to the bucket (upload and delete).
 - The book cover upload controller is written: it checks the request, uploads the file, saves it to the database, and deletes the file again if the database step fails. Its route (`POST /media/book-cover`) isn't connected yet.
 
-The `Loan` model has also been started. It can create, read, update and delete loans, list a user's borrowing history with book details, and get the details of a single loan. Returning a book, and the checkout rules (is the account active, is the copy free), come next.
+The backend logic for borrowing and returning is written:
+
+- **Borrowing** checks that the user is logged in and active, that the loan is 1 to 4 weeks long, and that the book has a free copy. The server picks the copy and works out the due date.
+- **Returning** checks that the loan exists, belongs to the logged-in user and hasn't already been returned.
+- Vitest covers returning a book, and login and register requests sent at the same time.
+
+Returning doesn't have a route yet, and the sample data has no book copies, so every borrow replies that no copies are available until some are added. Next, the shared login checks move into middleware (see [`fixes/middleware-backend.md`](fixes/middleware-backend.md)).
 
 The design is written up in [`docs/backend-architecture.md`](docs/backend-architecture.md).
 
@@ -94,7 +100,7 @@ PasswordResetToken *──1 User 1──* Loan *──1 BookCopy *──1 Book
 | `User` | A reader or admin: email, name, username, password, `role` (`user` or `admin`), an optional profile picture (`avatar_id`) and whether the account is active. |
 | `PasswordResetToken` | One-time password reset tokens (stored hashed), with an expiry time. Not used by the API yet. |
 | `Book` | A title in the catalogue: title, author, ISBN, genre and publication year. |
-| `BookCopy` | One physical copy of a book, with an optional barcode and condition. |
+| `BookCopy` | One physical copy of a book, with a unique barcode and an optional condition. |
 | `Loan` | One borrowing of one copy by one reader. `return_date` stays empty until the copy comes back. |
 | `MediaAsset` | One uploaded image file: its key in the R2 bucket, type, size and who uploaded it. |
 | `BookImage` | Links a book to its images. `position` orders them, and position 0 is the cover. |
@@ -178,6 +184,10 @@ You can register a new account, or use one of the sample accounts:
 
 The full list is in [`backend/src/Database/userData.js`](backend/src/Database/userData.js).
 
+### Backend tests
+
+Run `npm test` in `backend`. The tests use a temporary in-memory database, so they never touch `Library.db`.
+
 ### Frontend scripts
 
 | Command | What it does |
@@ -204,6 +214,7 @@ The full list is in [`backend/src/Database/userData.js`](backend/src/Database/us
 | `GET` | `/book/find-book` | Find a book by title |
 | `PUT` | `/book/update-book` | Update a book |
 | `DELETE` | `/book/delete-book` | Remove a book |
+| `POST` | `/borrow/loan/borrow` | Borrow a book: `bookId` and `loanDuration` in weeks, 1 to 4 (address will change to `/loan/borrow`) |
 | `POST` | `/s3Test-routes/book-cover-upload` | Test only: upload an image to R2 (form-data field `uploadedImage`) without saving it to the database |
 
 Planned image routes, both taking form-data:
@@ -237,7 +248,7 @@ Shelvus/
 │   └── src/
 │       ├── app.js            # Express server, sessions and CORS
 │       ├── config/           # Database connection, .env loading, R2 (S3) client, multer upload settings
-│       ├── Controllers/      # Request handlers, one file per feature (book, bookCopy, user, userAuth, bookCoverPhotos)
+│       ├── Controllers/      # Request handlers, one file per feature (book, bookCopy, loan, user, userAuth, bookCoverPhotos), plus tests/
 │       ├── Database/         # Schema, sample users and books, start-up script
 │       ├── Models/           # One class per table: User, Book, BookCopy, BookImage, MediaAsset, Loan
 │       ├── routes/           # API routes
@@ -276,22 +287,29 @@ Shelvus/
 - [x] Database redesign: user ids and roles, book copies, loans per copy, image tables
 - [x] Image storage groundwork: R2 client, `MediaAsset` and `BookImage` models, and the `R2Storage` service
 - [x] `BookCopy` model: create, view, update and delete copies; list a book's copies and count them
-- [ ] Available copies: list and count the copies of a book that have no unreturned loan. This lives in the `BookCopy` model, because it returns copies; `Loan` only records which user has which copy
+- [x] Available copies: list the copies of a book that have no unreturned loan. This lives in the `BookCopy` model, because it returns copies; `Loan` only records which user has which copy
 - [x] `Loan` model: create, view, update and delete loans; a user's borrowing history with book details; one loan's details by loan id
-- [ ] `Loan` model: `returnLoan` (set `return_date`), and add `return_date` and newest-first ordering to the borrowing history
-- [ ] Loan controller and routes: borrow (lend a free copy to the logged-in user), return, history, and one loan's details, with the checks in the controller (account active, copy free, the loan belongs to the logged-in user)
+- [x] `Loan` model: `returnBook` (sets `return_date`)
+- [x] Loan controller: borrow (lend a free copy to the logged-in user) and return
+- [x] Backend tests for returning a book, and for login and register requests sent at the same time
+- [ ] Return route, and a tidier address for the borrow route
+- [ ] Middleware for the shared login and active-account checks
+- [ ] Sample book copies in the seed data
+- [ ] Tests for the borrow route
+- [ ] Borrowing history: add `return_date` and newest-first ordering, then routes for the history and one loan's details
 - [ ] Books list route with availability (e.g. "3 of 5 available") for the Browse page
 - [ ] Book cover upload: `POST /media/book-cover` (controller written; route not connected yet)
 - [ ] Show book covers in the UI
 - [ ] Profile picture upload: `POST /media/avatar`
-- [ ] Account dropdown actions for Settings, History and Logout
+- [x] Logout from the account dropdown
+- [ ] Settings and History pages for the account dropdown links
 - [ ] Protected routes: send logged-out users to the login page instead of showing logged-in pages (e.g. pressing Back after logging out)
 - [ ] Home page dashboard with welcome section and placeholder statistics (in progress)
-- [ ] Borrow and return routes and pages
+- [ ] Borrow and return pages
 - [ ] Search and filter in the UI
 - [ ] Account page with loan history
 - [ ] Reading insights
-- [ ] Admin-only routes for managing books and users (the `role` column exists; the session and an admin check are still to do)
+- [ ] Admin-only routes for managing books and users (the `role` column exists; an admin check is still to do)
 - [ ] Keep data between server restarts
 
 Known bugs and clean-up tasks are tracked in [`fixes/`](fixes/README.md).

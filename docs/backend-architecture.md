@@ -20,13 +20,13 @@ The database tables are described in [ERD.drawio](ERD.drawio).
 └──────┬──────────────┬──────────────┬──────────────┬──────────┘
        ▼              ▼              ▼              ▼
  ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────────────┐
- │ /user    │   │ /book    │   │ /loan    │   │ /media (planned) │
- │          │   │          │   │ (planned)│   │  + upload.single │
+ │ /user    │   │ /book    │   │ /borrow  │   │ /media (planned) │
+ │          │   │          │   │          │   │  + upload.single │
  └────┬─────┘   └────┬─────┘   └────┬─────┘   └────────┬─────────┘
       ▼              ▼              ▼                  ▼
  ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────────────┐
  │ user     │   │ book     │   │ loan     │   │ bookCoverPhotos  │
- │ userAuth │   │ bookCopy │   │ (planned)│   │ userProfilePhotos│
+ │ userAuth │   │ bookCopy │   │          │   │ userProfilePhotos│
  └────┬─────┘   └────┬─────┘   └────┬─────┘   └──┬───────────┬───┘
       │              │              │            │           │
       ▼              ▼              ▼            ▼           ▼
@@ -52,14 +52,15 @@ Each layer only talks to the layer directly below it.
 | Layer | Folder | Job |
 |---|---|---|
 | Routes | `src/routes` | Match the URL and run per-route middleware (e.g. `upload.single`, admin check). |
+| Middleware *(planned)* | `src/middleware` | Checks shared by many routes: `requireLogin`, `requireActive`, `ensureReqBody`. See [middleware-backend.md](../fixes/middleware-backend.md). |
 | Controllers | `src/Controllers` | Read `req`, check the input, call models and services, send the response. |
 | Models | `src/Models` | Run SQL against `Library.db`. Never see `req`, files or R2. |
 | Services | `src/services` | `R2Storage`: upload and delete files in the R2 bucket. |
 | Config | `src/config` | `env.js` (loads `.env`), `database_conn.js`, `s3Client.js`, `multerConfig.js`. |
 
 Controllers are one file per feature, with no subfolders: `user.js`,
-`userAuth.js`, `book.js`, `bookCopy.js`, `bookCoverPhotos.js` and
-`userProfilePhotos.js`.
+`userAuth.js`, `book.js`, `bookCopy.js`, `loan.js`, `bookCoverPhotos.js` and
+`userProfilePhotos.js`. Their tests are in `src/Controllers/tests`.
 
 ## Models
 
@@ -76,10 +77,10 @@ sending them, so the API is camelCase throughout.
 |---|---|---|
 | `User` | `User` | Accounts: create, find by email, update, delete. Setting `avatar_id` *(planned)*. |
 | `Book` | `Book` | The catalogue: list books, find by id or title, create, update, delete. |
-| `BookCopy` | `BookCopy` | Physical copies: create, view, update and delete a copy; list a book's copies and count them. Available copies *(planned)*. |
+| `BookCopy` | `BookCopy` | Physical copies: create, view, update and delete a copy; list a book's copies and count them; list a book's available copies. |
 | `BookImage` | `BookImage` | Links images to books at a position (0 is the cover). `addBookCover` saves the `MediaAsset` and `BookImage` rows in one transaction. |
 | `MediaAsset` | `MediaAsset` | Details of uploaded files: insert, get, delete. |
-| `Loan` | `Loan` | Who has which copy: create, view, update and delete loans; a user's borrowing history; one loan's details. Returning *(planned)*. |
+| `Loan` | `Loan` | Who has which copy: create, view, update and delete loans; a user's borrowing history; one loan's details; return a book. |
 
 ### Which model does a query belong in?
 
@@ -108,9 +109,9 @@ available copies is the total copies minus the unreturned loans.
 - A unique index allows only one unreturned loan per copy, so the same copy
   can't be lent out twice at once.
 
-`BookCopy` plans two methods for this: one lists the available copies of a book
-(the borrow route takes the first one), and one counts them (for "3 of 5
-available" on the Browse page).
+`BookCopy.viewAvailableBookCopies` lists the available copies of a book, and the
+borrow controller takes the first one. A count for the Browse page ("3 of 5
+available") is *(planned)*.
 
 ### Loan model
 
@@ -118,26 +119,37 @@ available" on the Browse page).
 |---|---|---|
 | `getAllLoans` | nothing | Every loan row. |
 | `getLoanById` | `loanId` | One loan row, or `undefined`. |
-| `createLoan` | `{ bookCopyId, userId, borrowDate, dueDate }` | The insert result. `borrowDate` defaults to now when left out. |
+| `createLoan` | `{ userId, bookCopyId }, loanDuration` | The insert result. `loanDuration` is in weeks; SQLite sets `borrow_date` to now and works out `due_date`. |
 | `updateLoan` | `{ id, userId, bookCopyId, borrowDate, dueDate }` | The update result. |
 | `deleteLoan` | `loanId` | The delete result. |
 | `getBorrowedBooksViaId` | `userId` | The user's borrowing history: one row per loan with the loan id, dates and the book's title and ISBN. `[]` if they have none. |
 | `getBorrowedBookDetails` | `loanId` | One loan with the book's title, author, ISBN, genre and year, or `undefined`. |
-| `returnLoan` *(planned)* | `loanId` | Sets `return_date` to now, only while it is still NULL, so a loan can't be returned twice. |
+| `returnBook` | `{ userId, loanId }` | The update result. Sets `return_date` to now. Throws if the loan doesn't exist, isn't the user's, or was already returned. |
 
 **History details use the loan id, not the copy id.** Each row in the history
 is a loan, and the history query already returns its `id`. A copy is borrowed
 many times over its life, so looking up by copy id can return an older loan,
 possibly someone else's.
 
-**Rules live in the controller, not the model.** The model runs one query per
-method. The loan controller *(planned)* checks, before calling it:
+**Rules live in the controller**, so each problem gets its own status code.
+`createLoan` and `returnBook` repeat some checks as a backup, but they throw
+plain errors, which the controller can only report as a 500. The loan controller
+checks, before calling them:
 
-- Borrowing: the account is active and the book has a free copy. The unique
-  index on active loans also stops a copy being lent twice.
-- Returning and viewing one loan: the loan exists and belongs to the logged-in
-  user (or the user is an admin). `getBorrowedBookDetails` should also return
-  `user_id` so this can be checked.
+| Check | Borrow (`loanBook`) | Return (`returnBook`) |
+|---|---|---|
+| Request body or a field is missing or invalid | 400 | 400 |
+| Not logged in | 401 | 401 |
+| Account inactive | 403 | allowed, so books can still come back |
+| Loan belongs to someone else | | 403 |
+| User, book or loan doesn't exist | 404 | 404 |
+| No free copy | 409 | |
+| Already returned | | 409 |
+
+The unique index on active loans also stops a copy being lent twice.
+
+Viewing one loan *(planned)* needs the same ownership check, so
+`getBorrowedBookDetails` should also return `user_id`.
 
 If these rules grow (loan limits, overdue fines), they move into a service in
 `src/services`, not a subclass of `Loan`.

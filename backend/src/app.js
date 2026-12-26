@@ -8,6 +8,7 @@ import cors from "cors";
 import "./Database/init.js";
 import userRoutes from "./routes/userRoutes.js";
 import bookRoutes from "./routes/bookRoutes.js";
+import borrowRoutes from "./routes/borrowRoutes.js";
 import testS3Route from "./routes/testS3Route.js";
 
 const app = express();
@@ -31,6 +32,7 @@ app.use(session({
 
 app.use("/user", userRoutes);
 app.use("/book", bookRoutes);
+app.use("/borrow", borrowRoutes);
 app.use("/s3Test-routes", testS3Route);
 
 const serverConn = app.listen(port, () => {

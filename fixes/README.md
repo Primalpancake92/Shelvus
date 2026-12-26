@@ -5,6 +5,7 @@ Known problems in Shelvus that still need sorting out, grouped by area. Tick ite
 | File | Area | Priority |
 |---|---|---|
 | [auth-backend.md](auth-backend.md) | Login, register, forgot-password and the user model | High |
+| [middleware-backend.md](middleware-backend.md) | Shared login checks, missing request bodies and the return route | Medium |
 | [registration-frontend.md](registration-frontend.md) | Register form, `useRegister` hook and form validation | Medium |
 | [dependencies.md](dependencies.md) | Packages in the wrong place or unused | Medium |
 | [dev-setup.md](dev-setup.md) | Things that trip up running the app locally | Low |

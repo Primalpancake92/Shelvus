@@ -4,6 +4,7 @@ import path from "path";
 import crypto from "crypto";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import s3 from "../config/s3Client.js";
+import AuthMiddleware from "../middleware/auth.js";
 
 const upload = multer({
     // Keep the file in memory so req.file.buffer can go straight to S3.
@@ -26,7 +27,13 @@ const upload = multer({
 const testRouter = express.Router();
 
 // this an admin route only.
-testRouter.post("/book-cover-upload", upload.single("uploadedImage"), async (req, res) => {
+testRouter.post(
+    "/book-cover-upload",
+    AuthMiddleware.checkUserFromSession,
+    AuthMiddleware.checkActiveUser,
+    AuthMiddleware.checkAdmin,
+    upload.single("uploadedImage"),
+    async (req, res) => {
     if (!req.file) {
         return res.status(400).json({
             message: "No file was attached for the upload."

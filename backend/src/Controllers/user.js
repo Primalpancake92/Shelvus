@@ -62,36 +62,15 @@ const findUserByEmail = async (req, res) => {
     }
 };
 
-const getUserBySession = async (req, res) => {
-    const { email } = req.session;
+// checkUserFromSession runs before this and sets req.user.
+const getUserBySession = (req, res) => {
+    const user = req.user;
 
-    if (!email) {
-        return res.status(400).json({
-            message: "No email was found in the session."
-        });
-    }
-
-    try {
-        const user = await User.findByEmail(email);
-
-        if (!user) {
-            return res.status(400).json({
-                message: `No user was found with the email ${email}`
-            });
-        }
-
-        return res.status(200).json({
-            email: user.email,
-            firstName: user.first_name,
-            lastName: user.last_name
-        });
-
-    } catch (err) {
-        return res.status(500).json({
-            message: "Server could not process this request.",
-            error: err.message
-        });
-    }
+    return res.status(200).json({
+        email: user.email,
+        firstName: user.first_name,
+        lastName: user.last_name
+    });
 };
 
 const updateUser = async (req, res) => {

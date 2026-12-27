@@ -1,7 +1,6 @@
 import Loan from "../Models/Loan.js";
 import BookCopy from "../Models/BookCopy.js";
 import Book from "../Models/Book.js";
-import User from "../Models/User.js";
 
 /*
     Loan controller summary;
@@ -22,37 +21,7 @@ const loanBook = async (req, res) => {
      * It manipulates the Loan model data.
     **/
 
-    if (!req.body) {
-        return res.status(400).json({
-            status: "Error",
-            message: "No request was sent."
-        });
-    }
-
     const userId = req.session.userId;
-
-    if (!userId) {
-        return res.status(401).json({
-            status: "Error",
-            message: "You must be logged in to borrow books."
-        });
-    }
-
-    const user = await User.getUserById(userId);
-
-    if (!user) {
-        return res.status(404).json({
-            status: "Error",
-            message: `No user exists for ID ${userId}.`
-        });
-    }
-
-    if (!user.account_active) {
-        return res.status(403).json({
-            status: "Error",
-            message: "Account is no longer active."
-        })
-    }
 
     const { bookId, loanDuration } = req.body;
 
@@ -134,19 +103,7 @@ const loanBook = async (req, res) => {
 };
 
 const returnBook = (req, res) => {
-    if (!req.body) {
-        return res.status(400).json({
-            status: "Error",
-            message: "The request body is empty. Please select a book to return."
-        });
-    }
-
     const userId = req.session.userId, loanId = req.body.loanId;
-
-    if (!userId) return res.status(401).json({
-        status: "Error",
-        message: "There is no userId found. Please login."
-    });
 
     if (!loanId) return res.status(400).json({
         status: "Error",
@@ -154,18 +111,6 @@ const returnBook = (req, res) => {
     });
 
     try {
-        // Check if the user exists and is stored inside the sesion. If not, tell them to login first.
-        const user = User.getUserById(userId);
-
-        if (!user) {
-            console.log(`User was not found with ${userId}.`);
-
-            return res.status(404).json({
-                status: "Error",
-                message: `There was no user found with ID ${userId}.`
-            });
-        }
-
         // Check if the loan exist with the loanId provided from the frontend component that contains it JSON.
 
         const loan = Loan.getLoanById(loanId);

@@ -13,7 +13,7 @@ vi.mock("../../config/database_conn.js", async () => {
 
 import db from "../../config/database_conn.js";
 import userRoutes from "../../routes/userRoutes.js";
-import LoanController from "../loan.js";
+import borrowRoutes from "../../routes/borrowRoutes.js";
 import BookCopy from "../../Models/BookCopy.js";
 import Loan from "../../Models/Loan.js";
 import User from "../../Models/User.js";
@@ -58,7 +58,7 @@ const login = async ({ email, password }) => {
     return res.headers.get("set-cookie").split(";")[0];
 };
 
-const returnBook = (body, cookie) => post("/return", body, cookie);
+const returnBook = (body, cookie) => post("/borrow/loan/return", body, cookie);
 
 const getReturnDate = (id) => Loan.getLoanById(id).return_date;
 
@@ -72,9 +72,7 @@ beforeAll(async () => {
         resave: false
     }));
     app.use("/user", userRoutes);
-
-    // returnBook has no route of its own yet, so the test gives it one.
-    app.post("/return", LoanController.returnBook);
+    app.use("/borrow", borrowRoutes);
 
     // Port 0 picks any free port.
     await new Promise((resolve) => {
@@ -151,13 +149,13 @@ describe("refusing a return", () => {
     it("sends 400 when there is no request body", async () => {
         // No Content-Type either: Express only leaves req.body undefined
         // when the request isn't marked as JSON.
-        const res = await fetch(`${baseUrl}/return`, {
+        const res = await fetch(`${baseUrl}/borrow/loan/return`, {
             method: "POST",
             headers: { cookie: await login(alice) }
         });
 
         expect(res.status).toBe(400);
-        expect((await res.json()).message).toMatch(/request body is empty/i);
+        expect((await res.json()).message).toMatch(/missing a request body/i);
     });
 
     it("sends 400 when loanId is missing", async () => {

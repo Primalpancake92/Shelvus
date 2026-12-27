@@ -3,18 +3,18 @@ import db from "../config/database_conn.js";
 class User {
     static createNewUser = ({
         email, firstName, lastName, username,
-        password, accountActive = 1
+        password, accountActive = 1, role = "user"
     }) => {
         const prepStmt = db.prepare(
             `INSERT INTO User (
                 email, first_name, last_name,
-                username, password, account_active
-
-            ) VALUES (?, ?, ?, ?, ?, ?)`
+                username, password, account_active,
+                role
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)`
         );
 
         const info = prepStmt.run(email, firstName, lastName, username,
-        password, accountActive);
+        password, accountActive, role);
 
         return info;
     };
@@ -26,7 +26,8 @@ class User {
                 email,
                 first_name,
                 last_name,
-                account_active
+                account_active,
+                role
             FROM USER
             WHERE id = ?
         `);

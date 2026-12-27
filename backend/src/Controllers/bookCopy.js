@@ -1,5 +1,10 @@
 import BookCopy from "../Models/BookCopy.js"
 
+/**
+ * @param {*} req - from the request body
+ * @param {*} res - the response object is sent back to the user
+ */
+
 const addBookCopy = (req, res) => {
 
 };

@@ -38,7 +38,7 @@ const loanBook = async (req, res) => {
         });
     }
 
-    const user = User.getUserById(userId);
+    const user = await User.getUserById(userId);
 
     if (!user) {
         return res.status(404).json({

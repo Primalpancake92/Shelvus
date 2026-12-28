@@ -11,33 +11,25 @@ const addBook = (req, res) => {
         });
     }
 
-    try {
-        Book.createBook({ genre, title, publicationYear });
+    Book.createBook({ genre, title, publicationYear });
 
-        const bookAdded = Book.getBookByTitle(title);
+    const bookAdded = Book.getBookByTitle(title);
 
-        return res.status(200).json({
-            status: "Success",
-            message: "Book has been added.",
-            bookDetails: {
-                id: `${bookAdded.id}`,
-                title: `${bookAdded.title}`,
-                genre: `${bookAdded.genre}`,
-                publicationYear: `${bookAdded.publication_year}`
-            }
-        });
-    } catch (err) {
-        return res.status(500).json({
-            status: "Error",
-            message: "Server could not process the request",
-            error: err.message
-        });
-    }
+    return res.status(200).json({
+        status: "Success",
+        message: "Book has been added.",
+        bookDetails: {
+            id: `${bookAdded.id}`,
+            title: `${bookAdded.title}`,
+            genre: `${bookAdded.genre}`,
+            publicationYear: `${bookAdded.publication_year}`
+        }
+    });
 };
 
 const findBookById = (req, res) => {
     const { bookId } = req.body;
-    
+
     if (!bookId) {
         return res.status(400).json({
             status: "Error",
@@ -45,34 +37,26 @@ const findBookById = (req, res) => {
         })
     }
 
-    try {
-        const book = Book.getBookById(bookId);
+    const book = Book.getBookById(bookId);
 
-        if (!book) {
-            return res.status(404).json({
-                status: "Error",
-                message: `There are no books with the ID ${bookId}`
-            });
-        }
-
-        return res.status(200).json({
-            status: "Success",
-            message: `Book ${bookId} has been found`,
-            book: {
-                title: book.title,
-                author: book.author,
-                isbn: book.isbn,
-                genre: book.genre,
-                publicationYear: book.publication_year
-            }
-        });
-    } catch (err) {
-        return res.status(500).json({
+    if (!book) {
+        return res.status(404).json({
             status: "Error",
-            body: "Server could not process this request.",
-            message: err.message
+            message: `There are no books with the ID ${bookId}`
         });
     }
+
+    return res.status(200).json({
+        status: "Success",
+        message: `Book ${bookId} has been found`,
+        book: {
+            title: book.title,
+            author: book.author,
+            isbn: book.isbn,
+            genre: book.genre,
+            publicationYear: book.publication_year
+        }
+    });
 };
 
 const findBookByTitle = (req, res) => {
@@ -85,31 +69,23 @@ const findBookByTitle = (req, res) => {
         });
     }
 
-    try {
-        const book = Book.getBookByTitle(title);
+    const book = Book.getBookByTitle(title);
 
-        if (!book) {
-            return res.status(404).json({
-                status: "Error",
-                message: `No books were found with the title ${title}`
-            });
-        }
-
-        return res.status(200).json({
-            status: "Success",
-            message: {
-                title: book.title,
-                genre: book.genre,
-                publicationYear: book.publication_year
-            }
-        });
-    } catch (err) {
-        return res.status(500).json({
+    if (!book) {
+        return res.status(404).json({
             status: "Error",
-            message: "Server could not process the request",
-            error: err.message
+            message: `No books were found with the title ${title}`
         });
     }
+
+    return res.status(200).json({
+        status: "Success",
+        message: {
+            title: book.title,
+            genre: book.genre,
+            publicationYear: book.publication_year
+        }
+    });
 };
 
 const updateBook = (req, res) => {
@@ -122,37 +98,29 @@ const updateBook = (req, res) => {
         });
     }
 
-    try {
-        const book = Book.updateBookDetails(title, { publicationYear, genre });
+    const book = Book.updateBookDetails(title, { publicationYear, genre });
 
-        if (!book) {
-            return res.status(400).json({
-                status: "Error",
-                message: `Book does not exist for title ${title}.`
-            });
-        }
-
-        const updatedBook = Book.updateBookDetails(
-            title, { publicationYear, genre }
-        );
-
-        return res.status(200).json({
-            status: "Success",
-            message: "Book was successfully updated.",
-            book: {
-                id: book.id,
-                title: book.title,
-                genre: book.genre,
-                publicationYear: book.publication_year
-            }
-        });
-    } catch (err) {
-        return res.status(500).json({
+    if (!book) {
+        return res.status(400).json({
             status: "Error",
-            message: "Server could not process this request",
-            error: err.message
+            message: `Book does not exist for title ${title}.`
         });
     }
+
+    const updatedBook = Book.updateBookDetails(
+        title, { publicationYear, genre }
+    );
+
+    return res.status(200).json({
+        status: "Success",
+        message: "Book was successfully updated.",
+        book: {
+            id: book.id,
+            title: book.title,
+            genre: book.genre,
+            publicationYear: book.publication_year
+        }
+    });
 };
 
 const deleteBook = (req, res) => {
@@ -165,34 +133,27 @@ const deleteBook = (req, res) => {
         });
     }
 
-    try {
-        const bookFound = Book.getBookByTitle(title);
+    const bookFound = Book.getBookByTitle(title);
 
-        if (!bookFound) {
-            res.status(400).json({
-                status: "Error",
-                message: `There are no books with the title ${title}`
-            });
-        }
-
-        Book.removeBook(bookFound.title);
-
-        return res.status(200).json({
-            status: "Success",
-            message: `The book, ${title}, has been removed.`
-        });
-    } catch (err) {
-        return res.status(500).json({
+    if (!bookFound) {
+        res.status(400).json({
             status: "Error",
-            message: "Could not process request",
-            error: err.message
-        })
+            message: `There are no books with the title ${title}`
+        });
     }
+
+    Book.removeBook(bookFound.title);
+
+    return res.status(200).json({
+        status: "Success",
+        message: `The book, ${title}, has been removed.`
+    });
 };
 
 const bookController = {
     addBook,
     findBookByTitle,
+    findBookById,
     updateBook,
     deleteBook
 };

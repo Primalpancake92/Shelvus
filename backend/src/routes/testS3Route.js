@@ -4,7 +4,7 @@ import path from "path";
 import crypto from "crypto";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import s3 from "../config/s3Client.js";
-import AuthMiddleware from "../middleware/auth.js";
+import AuthMiddleware from "../Middleware/auth.js";
 
 const upload = multer({
     // Keep the file in memory so req.file.buffer can go straight to S3.

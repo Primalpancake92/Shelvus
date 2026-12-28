@@ -37,29 +37,21 @@ const findUserByEmail = async (req, res) => {
         });
     }
 
-    try {
-        const foundUser = await User.findByEmail(email);
+    const foundUser = await User.findByEmail(email);
 
-        if (!foundUser) {
-            return res.status(400).json({
-                message: `There is no user found with the email ${email}`
-            });
-        };
-
-        return res.status(200).json({
-            email: foundUser.email,
-            firstName: foundUser.first_name,
-            lastName: foundUser.last_name,
-            username: foundUser.username,
-            accountActive: foundUser.account_active
+    if (!foundUser) {
+        return res.status(400).json({
+            message: `There is no user found with the email ${email}`
         });
+    };
 
-    } catch (error) {
-        return res.status(500).json({
-            message: "There is a server error. Unable to fetch the user.",
-            error: error.message
-        });
-    }
+    return res.status(200).json({
+        email: foundUser.email,
+        firstName: foundUser.first_name,
+        lastName: foundUser.last_name,
+        username: foundUser.username,
+        accountActive: foundUser.account_active
+    });
 };
 
 // checkUserFromSession runs before this and sets req.user.
@@ -94,26 +86,19 @@ const updateUser = async (req, res) => {
         });
     }
 
-    try {
-        User.updateDetails(email, {
-            firstName, lastName, username, password
-        });
+    User.updateDetails(email, {
+        firstName, lastName, username, password
+    });
 
-        const user = await User.findByEmail(email);
+    const user = await User.findByEmail(email);
 
-        return res.status(200).json({
-            message: "User has been succesfully updated.",
-            firstName: `${user.first_name}`,
-            lastName: `${user.last_name}`,
-            username: `${user.username}`,
-            password: `${user.password}`
-        });
-    } catch (err) {
-        return res.status(500).json({
-            message: "Server could not process this request.",
-            error: err.message
-        });
-    }
+    return res.status(200).json({
+        message: "User has been succesfully updated.",
+        firstName: `${user.first_name}`,
+        lastName: `${user.last_name}`,
+        username: `${user.username}`,
+        password: `${user.password}`
+    });
 };
 
 const deleteUser = async (req, res) => {
@@ -126,27 +111,19 @@ const deleteUser = async (req, res) => {
         });
     }
 
-    try{
-        const userFound = await User.findByEmail(email);
+    const userFound = await User.findByEmail(email);
 
-        if (!userFound) {
-            return res.status(400).json({
-                status: "Error",
-                message: `No user found with the email ${email}`
-            });
-        }
-
-        return res.status(200).json({
-            status: "Success",
-            message: "User was successfully removed"
-        });
-    } catch (err) {
-        return res.status(500).json({
+    if (!userFound) {
+        return res.status(400).json({
             status: "Error",
-            message: "Server could not process this request.",
-            error: err.message
+            message: `No user found with the email ${email}`
         });
     }
+
+    return res.status(200).json({
+        status: "Success",
+        message: "User was successfully removed"
+    });
 };
 
 const userController = {

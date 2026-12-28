@@ -10,6 +10,7 @@ import userRoutes from "./routes/userRoutes.js";
 import bookRoutes from "./routes/bookRoutes.js";
 import borrowRoutes from "./routes/borrowRoutes.js";
 import testS3Route from "./routes/testS3Route.js";
+import { handleError } from "./Middleware/errorHandler.js";
 
 const app = express();
 const port = process.env.PORT || "3000";
@@ -34,6 +35,9 @@ app.use("/user", userRoutes);
 app.use("/book", bookRoutes);
 app.use("/borrow", borrowRoutes);
 app.use("/s3Test-routes", testS3Route);
+
+// Must stay after the routes: catches any error that they throw.
+app.use(handleError);
 
 const serverConn = app.listen(port, () => {
     console.log("The server has successfully connected.");

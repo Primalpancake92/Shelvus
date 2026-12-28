@@ -44,7 +44,7 @@ class BookCopy {
         };
     };
 
-    static viewBookCopies = () => {
+    static viewAllBookCopies = () => {
         const prepStmt = db.prepare(`
             SELECT * FROM BookCopy
         `);
@@ -90,6 +90,10 @@ class BookCopy {
 
         return deletedBookCopy;
     };
+
+    /*
+        This method only shows all the book copies that are tied to the book id being passed through as a parameter. However, what it does not provide is the number of available book copies.
+    */
 
     static viewBookCopiesViaBookId = (bookId) => {
         if (!bookId) throw new Error(`There was no book id provided.`);

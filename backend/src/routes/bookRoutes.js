@@ -1,8 +1,8 @@
 import express from "express";
 const bookRouter = express.Router();
 import bookController from "../Controllers/book.js";
-import AuthMiddleware from "../middleware/auth.js";
-import checkReq from "../middleware/ensureReqBody.js";
+import AuthMiddleware from "../Middleware/auth.js";
+import checkReq from "../Middleware/ensureReqBody.js";
 
 // This is the POST HTTP method route
 bookRouter.post(
@@ -14,7 +14,7 @@ bookRouter.post(
     bookController.addBook
 );
 
-// This is the GET HTTP method 
+// This is the GET HTTP method
 bookRouter.get("/find-book", checkReq, bookController.findBookByTitle);
 
 // This is the PUT HTTP method

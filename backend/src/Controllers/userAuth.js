@@ -11,52 +11,44 @@ const loginUser = async (req, res) => {
         });
     }
 
-    try {
-        const user = await User.findByEmail(email);
+    const user = await User.findByEmail(email);
 
-        if (!user || user.password !== password) {
-            return res.status(401).json({
-                status: "Error: Not authorised.",
-                message: `Credentials are invalid. Please enter the correct email
-                and password.`
+    if (!user || user.password !== password) {
+        return res.status(401).json({
+            status: "Error: Not authorised.",
+            message: `Credentials are invalid. Please enter the correct email
+            and password.`
+        });
+    }
+
+    req.session.userId = user.id;
+    req.session.email = user.email;
+    req.session.username = user.username;
+    req.session.firstName = user.first_name;
+    req.session.lastName = user.last_name;
+
+    return req.session.save((err) => {
+        if (err) {
+            return res.status(500).json({
+                status: "Error",
+                message: "Failed to establish user session."
             });
         }
 
-        req.session.userId = user.id;
-        req.session.email = user.email;
-        req.session.username = user.username;
-        req.session.firstName = user.first_name;
-        req.session.lastName = user.last_name;
-
-        return req.session.save((err) => {
-            if (err) {
-                return res.status(500).json({
-                    status: "Error",
-                    message: "Failed to establish user session."
-                });
-            }
-
-            return res.status(200).json({
-                status: "Success",
-                message: "Login successful!",
-                user: {
-                    session: {
-                        userId: req.session.userId,
-                        email: req.session.email,
-                        firstName: req.session.firstName,
-                        lastName: req.session.lastName,
-                        username: req.session.username
-                    }
+        return res.status(200).json({
+            status: "Success",
+            message: "Login successful!",
+            user: {
+                session: {
+                    userId: req.session.userId,
+                    email: req.session.email,
+                    firstName: req.session.firstName,
+                    lastName: req.session.lastName,
+                    username: req.session.username
                 }
-            });
+            }
         });
-    } catch (err) {
-        return res.status(500).json({
-            status: "Error",
-            message: "Server error during login",
-            error: err.message
-        });
-    }
+    });
 };
 
 const registerUser = async (req, res) => {
@@ -91,11 +83,8 @@ const registerUser = async (req, res) => {
             });
         }
 
-        return res.status(500).json({
-            status: "Error",
-            message: "Server could not create user.",
-            error: error.message
-        })
+        // Anything else goes to handleError in app.js.
+        throw error;
     }
 };
 
@@ -109,29 +98,21 @@ const forgotPassword = (req, res) => {
         });
     }
 
-    try {
-        const user = User.findByEmail(email);
+    const user = User.findByEmail(email);
 
-        if (!user) {
-            return res.status(404).json({
-                status: "Error",
-                message: `User with email ${email} not found.`
-            });
-        }
-
-        User.updatePassword(email, newPassword);
-
-        return res.status(200).json({
-            status: "Success",
-            message: "You have successfully changed your password"
-        });
-    } catch (err) {
-        return res.status(500).json({
-            status: "Server Error",
-            message: "Server could not process the request",
-            error: err.message
+    if (!user) {
+        return res.status(404).json({
+            status: "Error",
+            message: `User with email ${email} not found.`
         });
     }
+
+    User.updatePassword(email, newPassword);
+
+    return res.status(200).json({
+        status: "Success",
+        message: "You have successfully changed your password"
+    });
 };
 
 const logout = async (req, res) => {
@@ -142,30 +123,22 @@ const logout = async (req, res) => {
         });
     }
 
-    try {
-        return req.session.destroy((err) => {
-            if (err) {
-                return res.status(500).json({
-                    status: "Error",
-                    message: "Server could not delete session data",
-                    error: err.message
-                });
-            }
-
-            res.clearCookie("connect.sid", { path: "/" });
-
-            return res.status(200).json({
-                status: "Success",
-                message: "User session data removed"
+    return req.session.destroy((err) => {
+        if (err) {
+            return res.status(500).json({
+                status: "Error",
+                message: "Server could not delete session data",
+                error: err.message
             });
+        }
+
+        res.clearCookie("connect.sid", { path: "/" });
+
+        return res.status(200).json({
+            status: "Success",
+            message: "User session data removed"
         });
-    } catch (err) {
-        return res.status(500).json({
-            status: "Error",
-            message: "Server error logging out the user",
-            error: err.message
-        });
-    }
+    });
 };
 
 const userAuthController = {

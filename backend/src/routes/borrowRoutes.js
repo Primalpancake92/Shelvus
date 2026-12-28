@@ -1,7 +1,8 @@
 import express from "express";
 import LoanController from "../Controllers/loan.js";
-import AuthMiddleware from "../middleware/auth.js";
-import checkReq from "../middleware/ensureReqBody.js";
+import AuthMiddleware from "../Middleware/auth.js";
+import checkReq from "../Middleware/ensureReqBody.js";
+import checkRecords from "../Middleware/checkRecords.js";
 const borrowRoutes = express.Router();
 
 // This route sends a POST request for the logged-in user to borrow a book
@@ -10,6 +11,8 @@ borrowRoutes.post(
     AuthMiddleware.checkUserFromSession,
     AuthMiddleware.checkActiveUser,
     checkReq,
+    checkRecords.checkBookExists,
+    checkRecords.checkAvailableCopies,
     LoanController.loanBook
 );
 
@@ -19,6 +22,7 @@ borrowRoutes.post(
     "/loan/return",
     AuthMiddleware.checkUserFromSession,
     checkReq,
+    checkRecords.checkLoan,
     LoanController.returnBook
 );
 

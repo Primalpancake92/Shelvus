@@ -2,10 +2,10 @@ import express from "express";
 const userRouter = express.Router();
 import userController from "../Controllers/user.js";
 import userAuthController from "../Controllers/userAuth.js";
-import AuthMiddleware from "../middleware/auth.js";
-import checkReq from "../middleware/ensureReqBody.js";
+import AuthMiddleware from "../Middleware/auth.js";
+import checkReq from "../Middleware/ensureReqBody.js";
 
-// This is a GET method that routes to the route to fetch all users in 
+// This is a GET method that routes to the route to fetch all users in
 // the system.
 
 // Only admins can use this route.

@@ -9,9 +9,11 @@ Things that make running Shelvus locally confusing.
 
   To see what's using the port: `ss -ltnp | grep 3000` or `docker ps`.
 
-- [ ] **Users are wiped every time the server starts.** `backend/src/Database/init.js` drops and recreates the tables, then re-adds the users from `userData.js`. Any account registered through the app disappears on restart, and the seeded emails (such as `john.smith@example.com`) are always taken. Fine for now, but change it before the app needs to keep real data, for example by only seeding when the tables are empty.
-
 - [ ] **`localhost` and `127.0.0.1` are treated as different sites.** The frontend runs at `http://localhost:5173` but calls the API at `http://127.0.0.1:3000`. Browsers may refuse to store or send the login session cookie between them, so login can appear to work but you're logged out on the next request. Use `localhost` for both.
+
+## Deliberate for now
+
+- **The database is rebuilt every time the server starts.** `backend/src/Database/init.js` drops and recreates the tables, then adds the sample data, so accounts and loans made in the app disappear on restart. This is on purpose while the app is in development, and will change to a permanent database once the first version works. Anything that should always be there belongs in the sample data (`userData.js`, `bookData.js`), not in `Library.db`.
 
 ## Error messages and what they mean
 

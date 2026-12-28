@@ -16,7 +16,7 @@ The database tables are described in [ERD.drawio](ERD.drawio).
                          └──────────┬───────────┘
                                     ▼
 ┌──────────────────────────────────────────────────────────────┐
-│ app.js:  cors → express.json → session                       │
+│ app.js:  cors → express.json → session → routes → handleError│
 └──────┬──────────────┬──────────────┬──────────────┬──────────┘
        ▼              ▼              ▼              ▼
  ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────────────┐
@@ -47,13 +47,14 @@ The database tables are described in [ERD.drawio](ERD.drawio).
 
 ## Layers
 
-Each layer only talks to the layer directly below it.
+Each layer only talks to the layers below it. Middleware looks records up
+through the models, the same way controllers do.
 
 | Layer | Folder | Job |
 |---|---|---|
 | Routes | `src/routes` | Match the URL and run per-route middleware (e.g. `upload.single`, admin check). |
-| Middleware *(planned)* | `src/middleware` | Checks shared by many routes: `requireLogin`, `requireActive`, `ensureReqBody`. See [middleware-backend.md](../fixes/middleware-backend.md). |
-| Controllers | `src/Controllers` | Read `req`, check the input, call models and services, send the response. |
+| Middleware | `src/Middleware` | Checks shared by many routes, and the error handler. See [Middleware](#middleware). |
+| Controllers | `src/Controllers` | Read `req`, check the input that only they use, call models and services, send the response. |
 | Models | `src/Models` | Run SQL against `Library.db`. Never see `req`, files or R2. |
 | Services | `src/services` | `R2Storage`: upload and delete files in the R2 bucket. |
 | Config | `src/config` | `env.js` (loads `.env`), `database_conn.js`, `s3Client.js`, `multerConfig.js`. |
@@ -61,6 +62,52 @@ Each layer only talks to the layer directly below it.
 Controllers are one file per feature, with no subfolders: `user.js`,
 `userAuth.js`, `book.js`, `bookCopy.js`, `loan.js`, `bookCoverPhotos.js` and
 `userProfilePhotos.js`. Their tests are in `src/Controllers/tests`.
+
+## Middleware
+
+**Checks go on the routes that need them. The error handler goes in `app.js`,
+once, below every route.**
+
+| File | Function | Stops the request with | Saves |
+|---|---|---|---|
+| `auth.js` | `checkUserFromSession` | 401 if not logged in, or the user no longer exists | `req.user` |
+| `auth.js` | `checkActiveUser` | 403 if the account is inactive | |
+| `auth.js` | `checkAdmin` | 403 if the user isn't an admin | |
+| `ensureReqBody.js` | `checkReq` | 400 if no body was sent | |
+| `checkRecords.js` | `checkBookExists` | 400 without a `bookId`, 404 if there's no such book | `req.book` |
+| `checkRecords.js` | `checkAvailableCopies` | 409 if no copy is free | `req.bookCopies` |
+| `checkRecords.js` | `checkLoan` | 400 without a `loanId`, 404 if there's no such loan, 403 if it's someone else's, 409 if already returned | `req.loan` |
+| `errorHandler.js` | `handleError` | 500 for any error that was thrown | |
+
+Each check either sends its own response or calls `next()`. Records it looked up
+are saved on `req`, so later functions don't have to query them again.
+
+**Order matters**, because some checks use what an earlier one saved:
+
+- `checkActiveUser` and `checkAdmin` need `req.user`, so they come after
+  `checkUserFromSession`.
+- `checkBookExists` and `checkLoan` read `req.body`, so they come after
+  `checkReq`.
+- `checkAvailableCopies` needs `req.book`, so it comes after `checkBookExists`.
+
+| Route | Runs in this order |
+|---|---|
+| Borrow | `checkUserFromSession` → `checkActiveUser` → `checkReq` → `checkBookExists` → `checkAvailableCopies` → `loanBook` |
+| Return | `checkUserFromSession` → `checkReq` → `checkLoan` → `returnBook` |
+| Add, update or delete a book | `checkUserFromSession` → `checkActiveUser` → `checkAdmin` → `checkReq` → controller |
+
+**Middleware checks, controllers act.** A function that changes the database
+belongs in a controller.
+
+### Errors
+
+Express passes anything thrown in a route to `handleError`, which logs the real
+error and sends a general 500. Controllers therefore don't need a `try/catch`
+unless they do something extra with the error:
+
+- `registerUser` replies 409 when the email or username is taken, and throws
+  everything else on.
+- The book cover controllers delete the uploaded file if a later step fails.
 
 ## Models
 
@@ -110,7 +157,8 @@ available copies is the total copies minus the unreturned loans.
   can't be lent out twice at once.
 
 `BookCopy.viewAvailableBookCopies` lists the available copies of a book, and the
-borrow controller takes the first one. A count for the Browse page ("3 of 5
+borrow controller takes the first one, through the `checkAvailableCopies`
+middleware. A count for the Browse page ("3 of 5
 available") is *(planned)*.
 
 ### Loan model
@@ -131,18 +179,19 @@ is a loan, and the history query already returns its `id`. A copy is borrowed
 many times over its life, so looking up by copy id can return an older loan,
 possibly someone else's.
 
-**Rules live in the controller**, so each problem gets its own status code.
-`createLoan` and `returnBook` repeat some checks as a backup, but they throw
-plain errors, which the controller can only report as a 500. The loan controller
-checks, before calling them:
+**Rules are checked before the model is called**, so each problem gets its own
+status code. `createLoan` and `returnBook` repeat some checks as a backup, but
+they throw plain errors, which can only be reported as a 500. The middleware
+checks everything below, except the loan length (1 to 4 weeks), which
+`loanBook` checks itself:
 
 | Check | Borrow (`loanBook`) | Return (`returnBook`) |
 |---|---|---|
 | Request body or a field is missing or invalid | 400 | 400 |
-| Not logged in | 401 | 401 |
+| Not logged in, or the user no longer exists | 401 | 401 |
 | Account inactive | 403 | allowed, so books can still come back |
 | Loan belongs to someone else | | 403 |
-| User, book or loan doesn't exist | 404 | 404 |
+| Book or loan doesn't exist | 404 | 404 |
 | No free copy | 409 | |
 | Already returned | | 409 |
 
@@ -191,8 +240,8 @@ someone else's media.
    `R2Storage.uploadToBucket`.
 5. `BookImage.addBookCover`: in one transaction, insert the `MediaAsset` row
    (`storage_key`, `content_type`, `size_bytes`) and the `BookImage` row
-   (`position = 0`). `uploaded_by` is not filled in yet; it needs the user's id
-   in the session.
+   (`position = 0`). `uploaded_by` is not filled in yet; it can use
+   `req.session.userId`.
 6. Respond 201 with the key and the public URL.
 
 If a database step fails after the upload, the controller deletes the uploaded

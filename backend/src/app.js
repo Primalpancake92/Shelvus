@@ -31,6 +31,7 @@ app.use(session({
     },
 }));
 
+// Intially the routes have their own internal express routers, that have their own controller error handling middleware.
 app.use("/user", userRoutes);
 app.use("/book", bookRoutes);
 app.use("/borrow", borrowRoutes);

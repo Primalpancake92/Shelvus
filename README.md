@@ -36,7 +36,7 @@ It's also a full-stack learning project: a React frontend and an Express + SQLit
 | 🖼️ | **Book covers** | Every book can have a cover image (and more images later). Images are stored in a Cloudflare R2 bucket and load straight from its public URL; the database keeps each image's storage key and which book it belongs to. | 🛠️ Backend in progress |
 | 🙂 | **Profile pictures** | Readers can upload a profile picture, stored the same way as book covers. | 🧱 Database ready; upload pending |
 | 🔎 | **Browse & search** | Search the collection and filter by genre, author or publication year. | 🧱 Page scaffolded |
-| 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🛠️ Backend logic done; return route and UI pending |
+| 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🛠️ API working; UI pending |
 | 👤 | **Your library** | See your current loans, due dates and full borrowing history in one place. | 📝 Planned |
 | 📊 | **Reading insights** | Books borrowed, returns, and your most-read genres at a glance. | 📝 Planned |
 
@@ -48,20 +48,29 @@ The logged-in frontend structure is now in place. Home, Browse, Borrow, Return a
 
 The Home page now includes a welcome section and an initial dashboard with placeholder statistics. Browse, Borrow and Return remain early scaffolds, while Account contains an initial form. Catalogue browsing, borrowing workflows, loan history and dashboard statistics have not yet been connected to the API.
 
-On the backend, the database has been redesigned (see [Data model](#data-model)): users have a numeric id and a role, books have copies, loans point at a specific copy, and images are their own tables. Image uploads are partly built, and paused while borrowing and returning are finished:
+On the backend, the database has been redesigned (see [Data model](#data-model)): users have a numeric id and a role, books have copies, loans point at a specific copy, and images are their own tables. Image uploads are partly built, and paused until the Browse, Borrow and Return pages work:
 
 - A Cloudflare R2 bucket holds the image files, and `multer` reads uploaded files from form-data requests.
 - The `MediaAsset` model records each uploaded file, and the `BookImage` model links images to books. Saving a cover writes both rows in one transaction, so they're saved together or not at all.
 - The `R2Storage` service is the only code that talks to the bucket (upload and delete).
 - The book cover upload controller is written: it checks the request, uploads the file, saves it to the database, and deletes the file again if the database step fails. Its route (`POST /media/book-cover`) isn't connected yet.
 
-The backend logic for borrowing and returning is written:
+Borrowing and returning now work from start to finish in the API:
 
-- **Borrowing** checks that the user is logged in and active, that the loan is 1 to 4 weeks long, and that the book has a free copy. The server picks the copy and works out the due date.
-- **Returning** checks that the loan exists, belongs to the logged-in user and hasn't already been returned.
-- Vitest covers returning a book, and login and register requests sent at the same time.
+- **Borrowing** checks that the user is logged in and active, that the loan is 1 to 4 weeks long, and that the book exists and has a free copy. The server picks the copy and works out the due date.
+- **Returning** checks that the loan exists, belongs to the logged-in user and hasn't already been returned. Inactive users can still return their books.
 
-Returning doesn't have a route yet, and the sample data has no book copies, so every borrow replies that no copies are available until some are added. Next, the shared login checks move into middleware (see [`fixes/middleware-backend.md`](fixes/middleware-backend.md)).
+The checks that several routes share are now middleware, so controllers only do the action itself:
+
+- **Login, active account and admin checks** protect the borrowing routes, the user list, and adding, updating and deleting books.
+- **Record checks** find the book, its free copies or the loan, and pass them on to the controller.
+- **One error handler** covers every route. Unexpected errors are logged on the server, and the browser gets a general message.
+
+Vitest covers returning a book through its real route, and login and register requests sent at the same time.
+
+The sample data has no book copies or admin yet, so in a fresh copy every borrow replies that no copies are available, and nobody can use the admin routes. Adding both is next, then a books list for the Browse page. Known gaps are listed in [`fixes/`](fixes/README.md).
+
+The database is rebuilt from the sample data every time the backend starts. That's deliberate during development; a permanent database comes with the first working version.
 
 The design is written up in [`docs/backend-architecture.md`](docs/backend-architecture.md).
 
@@ -207,15 +216,16 @@ Run `npm test` in `backend`. The tests use a temporary in-memory database, so th
 | `POST` | `/user/logout` | End the session |
 | `GET` | `/user/me` | Get the logged-in user from the session |
 | `PUT` | `/user/forgotPassword` | Reset a password |
-| `GET` | `/user/users` | List all users |
+| `GET` | `/user/users` | List all users (admins only) |
 | `GET` | `/user/find` | Find a user by email |
 | `PUT` | `/user/update` | Update user details |
-| `POST` | `/book/add-book` | Add a book |
+| `POST` | `/book/add-book` | Add a book (admins only) |
 | `GET` | `/book/find-book` | Find a book by title |
-| `PUT` | `/book/update-book` | Update a book |
-| `DELETE` | `/book/delete-book` | Remove a book |
-| `POST` | `/borrow/loan/borrow` | Borrow a book: `bookId` and `loanDuration` in weeks, 1 to 4 (address will change to `/loan/borrow`) |
-| `POST` | `/s3Test-routes/book-cover-upload` | Test only: upload an image to R2 (form-data field `uploadedImage`) without saving it to the database |
+| `PUT` | `/book/update-book` | Update a book (admins only) |
+| `DELETE` | `/book/delete-book` | Remove a book (admins only) |
+| `POST` | `/borrow/loan/borrow` | Borrow a book: `bookId` and `loanDuration` in weeks, 1 to 4 (logged-in, active users) |
+| `POST` | `/borrow/loan/return` | Return a book: `loanId` (logged-in users) |
+| `POST` | `/s3Test-routes/book-cover-upload` | Test only (admins): upload an image to R2 (form-data field `uploadedImage`) without saving it to the database |
 
 Planned image routes, both taking form-data:
 
@@ -250,6 +260,7 @@ Shelvus/
 │       ├── config/           # Database connection, .env loading, R2 (S3) client, multer upload settings
 │       ├── Controllers/      # Request handlers, one file per feature (book, bookCopy, loan, user, userAuth, bookCoverPhotos), plus tests/
 │       ├── Database/         # Schema, sample users and books, start-up script
+│       ├── Middleware/       # Shared checks (auth, ensureReqBody, checkRecords) and the error handler
 │       ├── Models/           # One class per table: User, Book, BookCopy, BookImage, MediaAsset, Loan
 │       ├── routes/           # API routes
 │       ├── services/R2/      # R2Storage: upload and delete files in the bucket
@@ -292,9 +303,13 @@ Shelvus/
 - [x] `Loan` model: `returnBook` (sets `return_date`)
 - [x] Loan controller: borrow (lend a free copy to the logged-in user) and return
 - [x] Backend tests for returning a book, and for login and register requests sent at the same time
-- [ ] Return route, and a tidier address for the borrow route
-- [ ] Middleware for the shared login and active-account checks
-- [ ] Sample book copies in the seed data
+- [x] Return route
+- [x] Middleware for the shared checks: login, active account, admin, request body, books, copies and loans
+- [x] One error handler for every route
+- [x] Admin-only routes for listing users and for adding, updating and deleting books
+- [ ] Sample book copies and an admin user in the seed data
+- [ ] Tidier addresses for the borrow and return routes (`/loan/borrow` and `/loan/return`)
+- [ ] `BookCopy` controller and routes, so admins can add and manage copies
 - [ ] Tests for the borrow route
 - [ ] Borrowing history: add `return_date` and newest-first ordering, then routes for the history and one loan's details
 - [ ] Books list route with availability (e.g. "3 of 5 available") for the Browse page
@@ -309,8 +324,10 @@ Shelvus/
 - [ ] Search and filter in the UI
 - [ ] Account page with loan history
 - [ ] Reading insights
-- [ ] Admin-only routes for managing books and users (the `role` column exists; an admin check is still to do)
-- [ ] Keep data between server restarts
+- [ ] Admin pages for managing books and users
+- [ ] Security before deploying: hash passwords, protect `/user/update`, and move the session secret into `.env` (see [`fixes/auth-backend.md`](fixes/auth-backend.md))
+- [ ] Permanent database that keeps its data between restarts, once the first version works
+- [ ] Deployment
 
 Known bugs and clean-up tasks are tracked in [`fixes/`](fixes/README.md).
 

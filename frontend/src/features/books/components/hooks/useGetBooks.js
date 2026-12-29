@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { API_URL } from "../../../../lib/api";
+import { apiFetch } from "../../../../lib/api";
 
 export default function useGetBooks(bookRouterEndpoint) {
     const [books, setBooks] = useState([]);
@@ -12,12 +12,10 @@ export default function useGetBooks(bookRouterEndpoint) {
                 setError(false);
                 setLoading(true);
 
-                const response = await fetch(`${API_URL}/book/${bookRouterEndpoint}`, {
-                    credentials: "include"
-                });
+                const response = await apiFetch(`/book/${bookRouterEndpoint}`);
 
                 if (!response.ok) {
-                    throw new Error("No response received from endpoint.");
+                    throw new Error(`Failed to fetch the books (${response.status}).`);
                 }
 
                 const data = await response.json();

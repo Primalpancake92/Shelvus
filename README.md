@@ -30,13 +30,13 @@ It's also a full-stack learning project: a React frontend and an Express + SQLit
 
 | | Feature | What it does | Status |
 |---|---|---|---|
-| 🔐 | **Accounts** | Register, log in and log out. You stay logged in with a session cookie, the register form validates input before it's sent, and login tells you whether your details were wrong or the server had a problem. | ✅ Working |
+| 🔐 | **Accounts** | Register, log in and log out. You stay logged in with a session cookie while you're using the app, and go back to the login page when the session ends. The register form validates input before it's sent, and login tells you whether your details were wrong or the server had a problem. | ✅ Working |
 | 🧭 | **App layout** | Logged-in pages share a navbar linking Home, Browse, Borrow and Return. The navbar displays the current user's name, and the account dropdown supports toggling, outside-click closing and animated transitions. | 🛠️ Core layout working |
-| 📖 | **Book catalogue** | Add, find, update and remove books. Each book has a title, author, ISBN, genre and publication year, and the library can own several copies of the same book. | 🧱 API done; UI pending |
+| 📖 | **Book catalogue** | Add, find, update and remove books. Each book has a title, author, ISBN, genre and publication year, and the library can own several copies of the same book. | 🛠️ API working; books listed on the Borrow page |
 | 🖼️ | **Book covers** | Every book can have a cover image (and more images later). Images are stored in a Cloudflare R2 bucket and load straight from its public URL; the database keeps each image's storage key and which book it belongs to. | 🛠️ Backend in progress |
 | 🙂 | **Profile pictures** | Readers can upload a profile picture, stored the same way as book covers. | 🧱 Database ready; upload pending |
-| 🔎 | **Browse & search** | Search the collection and filter by genre, author or publication year. | 🧱 Page scaffolded |
-| 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🛠️ API working; UI pending |
+| 🔎 | **Browse & search** | Pick a genre to see its books, and search by title, author or publication year. | 🧱 Page scaffolded |
+| 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🛠️ API working; Borrow page shows books, buttons not connected yet |
 | 👤 | **Your library** | See your current loans, due dates and full borrowing history in one place. | 📝 Planned |
 | 📊 | **Reading insights** | Books borrowed, returns, and your most-read genres at a glance. | 📝 Planned |
 
@@ -44,9 +44,17 @@ It's also a full-stack learning project: a React frontend and an Express + SQLit
 
 Shelvus currently has a working landing page and authentication flow backed by Express sessions. The backend includes user, book and borrowing endpoints, sample users and books, and the relational borrowing schema with database-level loan rules.
 
-The logged-in frontend structure is now in place. Home, Browse, Borrow, Return and Account routes render inside a shared layout and navbar. The navbar fetches and displays the current user's name. The account dropdown has a filled profile icon, popup styling, animated transitions and outside-click handling. Logout works and My Account opens the account page, but My Settings and History don't have pages yet.
+The logged-in frontend structure is now in place. Home, Browse, Borrow, Return and Account routes render inside a shared layout and navbar. The navbar fetches and displays the current user's name, and scales from phones to ultrawide screens. The account dropdown has a filled profile icon, popup styling, animated transitions and outside-click handling. Logout works and My Account opens the account page, but My Settings and History don't have pages yet.
 
-The Home page now includes a welcome section and an initial dashboard with placeholder statistics. Browse, Borrow and Return remain early scaffolds, while Account contains an initial form. Catalogue browsing, borrowing workflows, loan history and dashboard statistics have not yet been connected to the API.
+The Home page now includes a welcome section and an initial dashboard with placeholder statistics. Browse and Return remain early scaffolds, while Account contains an initial form. Loan history and dashboard statistics have not yet been connected to the API.
+
+The Borrow page is the first one to show real library data:
+
+- **Book cards** show each book's title, release year and genre, with View and Borrow buttons. The cover is a placeholder for now, and the buttons don't do anything yet.
+- **Pages** of 16 books, with page buttons that keep the same width as you move through them. The page you were on is remembered when you switch tabs or refresh.
+- **Layout** adapts to the screen, from one column on phones to four on 1080p, 1440p and ultrawide screens.
+
+Logged-out users are sent to the login page. The `apiFetch` helper in `lib/api.js` does this whenever the backend says the session has ended. Sessions last 15 minutes from your last request, so you stay logged in while you're active.
 
 On the backend, the database has been redesigned (see [Data model](#data-model)): users have a numeric id and a role, books have copies, loans point at a specific copy, and images are their own tables. Image uploads are partly built, and paused until the Browse, Borrow and Return pages work:
 
@@ -68,7 +76,7 @@ The checks that several routes share are now middleware, so controllers only do 
 
 Vitest covers returning a book through its real route, and login and register requests sent at the same time.
 
-The sample data has no book copies or admin yet, so in a fresh copy every borrow replies that no copies are available, and nobody can use the admin routes. Adding both is next, then a books list for the Browse page. Known gaps are listed in [`fixes/`](fixes/README.md).
+The sample data has no book copies or admin yet, so in a fresh copy every borrow replies that no copies are available, and nobody can use the admin routes. Adding both is next, then connecting the Borrow button, then genre tiles on the Browse page. Known gaps are listed in [`fixes/`](fixes/README.md).
 
 The database is rebuilt from the sample data every time the backend starts. That's deliberate during development; a permanent database comes with the first working version.
 
@@ -220,6 +228,7 @@ Run `npm test` in `backend`. The tests use a temporary in-memory database, so th
 | `GET` | `/user/find` | Find a user by email |
 | `PUT` | `/user/update` | Update user details |
 | `POST` | `/book/add-book` | Add a book (admins only) |
+| `GET` | `/book/find-all-books` | List every book (logged-in, active users) |
 | `GET` | `/book/find-book` | Find a book by title |
 | `PUT` | `/book/update-book` | Update a book (admins only) |
 | `DELETE` | `/book/delete-book` | Remove a book (admins only) |
@@ -242,8 +251,8 @@ Planned image routes, both taking form-data:
 | `/login` | Log in | |
 | `/register` | Create an account | |
 | `/home` | Dashboard shell with the shared background | ✅ |
-| `/browse` | Catalogue page shell; search UI pending | ✅ |
-| `/borrow` | Borrowing page shell; workflow pending | ✅ |
+| `/browse` | Page shell; genre tiles and search pending | ✅ |
+| `/borrow` | Book cards with pages; Borrow button not connected yet | ✅ |
 | `/return` | Return page shell; workflow pending | ✅ |
 | `/account` | Basic account form scaffold | ✅ |
 
@@ -271,16 +280,17 @@ Shelvus/
 │   └── src/
 │       ├── app/              # One folder per page (page.jsx) plus AppRouter
 │       │   ├── _components/  # Pieces used by the landing page, navbar and account menu
+│       │   ├── borrow/components/ # Borrow page title and book list
 │       │   └── home/components/ # Welcome section and dashboard statistics
 │       ├── components/
-│       │   ├── layout/       # UserLayout, backgrounds, nav
-│       │   └── ui/           # Small reusable pieces (Field, Label, Modal, ReusableModal, Icon)
+│       │   ├── layout/       # UserLayout, BorrowLayout, backgrounds, nav
+│       │   └── ui/           # Small reusable pieces (Field, Label, Modal, ReusableModal, Pagination, Icon)
 │       ├── features/         # Code grouped by feature
 │       │   ├── auth/         # Login/register forms, hooks and validation
-│       │   ├── books/        # Book components
+│       │   ├── books/        # Book card and the useGetBooks hook
 │       │   └── users/        # User hooks
 │       ├── hooks/            # Shared hooks (useForm)
-│       └── lib/              # API client, icons and helpers
+│       └── lib/              # API helper (apiFetch), icons and helpers
 ├── start_backend.sh              # Start the backend from the project root
 ├── start_frontend.sh             # Start the frontend from the project root
 └── fixes/                        # Known issues still to sort out
@@ -307,21 +317,28 @@ Shelvus/
 - [x] Middleware for the shared checks: login, active account, admin, request body, books, copies and loans
 - [x] One error handler for every route
 - [x] Admin-only routes for listing users and for adding, updating and deleting books
+- [x] Books list route (`GET /book/find-all-books`)
+- [x] Book cards and page buttons on the Borrow page
+- [x] Navbar and Borrow page scale to 1080p, 1440p, ultrawide and small screens
+- [x] Protected pages: send logged-out users to the login page
 - [ ] Sample book copies and an admin user in the seed data
 - [ ] Tidier addresses for the borrow and return routes (`/loan/borrow` and `/loan/return`)
 - [ ] `BookCopy` controller and routes, so admins can add and manage copies
 - [ ] Tests for the borrow route
 - [ ] Borrowing history: add `return_date` and newest-first ordering, then routes for the history and one loan's details
-- [ ] Books list route with availability (e.g. "3 of 5 available") for the Browse page
+- [ ] Connect the Borrow button on the book cards to the borrow route
+- [ ] Show availability on each book (e.g. "3 of 5 available")
+- [ ] Genre tiles on the Browse page that open the matching books
+- [ ] Fill in authors, ISBNs and covers from a public book API
+- [ ] Popular books, based on recent loans
 - [ ] Book cover upload: `POST /media/book-cover` (controller written; route not connected yet)
 - [ ] Show book covers in the UI
 - [ ] Profile picture upload: `POST /media/avatar`
 - [x] Logout from the account dropdown
 - [ ] Settings and History pages for the account dropdown links
-- [ ] Protected routes: send logged-out users to the login page instead of showing logged-in pages (e.g. pressing Back after logging out)
 - [ ] Home page dashboard with welcome section and placeholder statistics (in progress)
-- [ ] Borrow and return pages
-- [ ] Search and filter in the UI
+- [ ] Return page
+- [ ] Search in the UI
 - [ ] Account page with loan history
 - [ ] Reading insights
 - [ ] Admin pages for managing books and users

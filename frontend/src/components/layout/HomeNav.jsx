@@ -8,7 +8,6 @@ const links = [
     { to: "/return", label: "History", icon: "clock" }
 ];
 
-// Top bar for signed-in pages: logo, page links, notifications and the account menu.
 export default function HomeNav({ initials, hasNotifications }) {
     return (
         <header className="flex items-center justify-between py-6">
@@ -21,7 +20,7 @@ export default function HomeNav({ initials, hasNotifications }) {
             bg-[#f4f3ee]/70 p-1">
                 {links.map(({ to, label, icon }) => (
                     <NavLink key={to} to={to} className={({ isActive }) =>
-                        `flex items-center gap-2 rounded-full px-6 py-3 font-medium
+                        `flex items-center gap-2 rounded-full px-6 py-6 font-medium
                         transition-colors duration-300 ${isActive
                             ? "bg-primary text-background"
                             : "text-foreground hover:bg-secondary"}`

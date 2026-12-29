@@ -1,5 +1,22 @@
 import Book from "../Models/Book.js";
 
+const getAllBooks = async (req, res) => {
+    const allBooks = await Book.getAllBooks();
+
+    return res.status(200).json({
+        status: "Success",
+        message: "All books have been fetched",
+        books: allBooks.map((book) => ({
+            id: book.id,
+            title: book.title,
+            author: book.author,
+            isbn: book.isbn,
+            publicationYear: book.publication_year,
+            genre: book.genre
+        }))
+    });
+}
+
 const addBook = (req, res) => {
     const { title, genre, publicationYear } = req.body;
 
@@ -151,6 +168,7 @@ const deleteBook = (req, res) => {
 };
 
 const bookController = {
+    getAllBooks,
     addBook,
     findBookByTitle,
     findBookById,

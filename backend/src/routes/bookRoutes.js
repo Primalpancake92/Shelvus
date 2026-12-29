@@ -7,14 +7,19 @@ import checkReq from "../Middleware/ensureReqBody.js";
 // This is the POST HTTP method route
 bookRouter.post(
     "/add-book",
+    checkReq,
     AuthMiddleware.checkUserFromSession,
     AuthMiddleware.checkActiveUser,
     AuthMiddleware.checkAdmin,
-    checkReq,
     bookController.addBook
 );
 
-// This is the GET HTTP method
+// This is the GET HTTP method that is used to fetch all the books from the database
+bookRouter.get(
+    "/find-all-books", AuthMiddleware.checkUserFromSession, AuthMiddleware.checkActiveUser, bookController.getAllBooks
+);
+
+// This is the GET HTTP method that finds a specific book
 bookRouter.get("/find-book", checkReq, bookController.findBookByTitle);
 
 // This is the PUT HTTP method

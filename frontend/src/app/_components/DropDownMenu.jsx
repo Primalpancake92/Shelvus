@@ -10,21 +10,7 @@ const accountOptions = [
     { id: 4, type: "action", action: "logout", name: "Logout", icon: "logOut" }
 ];
 
-
-/**
- * **User Account settings button**
- * 
- * Renders a structured profile card for an application user, featuring 
- * their avatar, bio, and dynamic follow/unfollow interactions.
- *
- * @component
- * @param { accountName } - This is the accountName that is passed through the 
- * component
- * 
- * 
- */
-
-export default function DropDownMenu({ accountName }) {
+export default function DropDownMenu() {
     const { logout, loading, error } = useLogout();
     const [ clickedAccount, setClickedAccount ] = useState(false);
     const menuRef = useRef(null);
@@ -44,12 +30,12 @@ export default function DropDownMenu({ accountName }) {
     }, []);
 
     return (
-        <div ref={menuRef} className="relative w-12 h-12 flex justify-center items-center">
-            <div className="flex w-12 h-12 items-center justify-center 
+        <div ref={menuRef} className="relative w-12 h-12 lg:w-13 lg:h-13 3xl:w-14 3xl:h-14 flex justify-center items-center">
+            <div className="flex w-12 h-12 lg:w-13 lg:h-13 3xl:w-14 3xl:h-14 items-center justify-center
             rounded-full shrink-0 border-2 border-transparent hover:cursor-pointer
             transition-all bg-foreground
             duration-50 ease-in-out" onClick={() => setClickedAccount(!clickedAccount)}>
-                <Icon name="person" className="w-8 text-white" />
+                <Icon name="person" className="w-8 lg:w-9 text-white" />
             </div>
             <PopUpModal listOptions={accountOptions} logout={logout} loading={loading}
             error={error} onClose={() => setClickedAccount(false)} isOpen={clickedAccount}/>

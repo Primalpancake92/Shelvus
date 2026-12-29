@@ -29,6 +29,7 @@ app.use(session({
         secure: false,
         maxAge: 60000 * 15
     },
+    rolling: true
 }));
 
 // Intially the routes have their own internal express routers, that have their own controller error handling middleware.

@@ -16,6 +16,19 @@
   --color-secondary: #d5dfd3;  /* cards and secondary backgrounds: light sage */
   --color-accent: #c3ab8b;     /* decorative accents: warm sand */
   --color-muted: #61796b;      /* descriptions and subtitles */
+
+  /* 2200px and up: 1440p and ultrawide screens (3xl: classes). */
+  --breakpoint-3xl: 137.5rem;
+
+  /* Fades content in while it moves up slightly (e.g. a book's details). */
+  --animate-fade-up: fade-up 400ms ease-out;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
 }
 
 :root{ 

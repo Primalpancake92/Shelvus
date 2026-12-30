@@ -32,11 +32,11 @@ It's also a full-stack learning project: a React frontend and an Express + SQLit
 |---|---|---|---|
 | 🔐 | **Accounts** | Register, log in and log out. You stay logged in with a session cookie while you're using the app, and go back to the login page when the session ends. The register form validates input before it's sent, and login tells you whether your details were wrong or the server had a problem. | ✅ Working |
 | 🧭 | **App layout** | Logged-in pages share a navbar linking Home, Browse, Borrow and Return. The navbar displays the current user's name, and the account dropdown supports toggling, outside-click closing and animated transitions. | 🛠️ Core layout working |
-| 📖 | **Book catalogue** | Add, find, update and remove books. Each book has a title, author, ISBN, genre and publication year, and the library can own several copies of the same book. | 🛠️ API working; books listed on the Borrow page |
+| 📖 | **Book catalogue** | Add, find, update and remove books. Each book has a title, author, ISBN, genre and publication year, and the library can own several copies of the same book. | 🛠️ API working; books listed on the Borrow page, with a details popup |
 | 🖼️ | **Book covers** | Every book can have a cover image (and more images later). Images are stored in a Cloudflare R2 bucket and load straight from its public URL; the database keeps each image's storage key and which book it belongs to. | 🛠️ Backend in progress |
 | 🙂 | **Profile pictures** | Readers can upload a profile picture, stored the same way as book covers. | 🧱 Database ready; upload pending |
 | 🔎 | **Browse & search** | Pick a genre to see its books, and search by title, author or publication year. | 🧱 Page scaffolded |
-| 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🛠️ API working; Borrow page shows books, buttons not connected yet |
+| 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🛠️ Borrow button connected; needs sample copies. Return page pending |
 | 👤 | **Your library** | See your current loans, due dates and full borrowing history in one place. | 📝 Planned |
 | 📊 | **Reading insights** | Books borrowed, returns, and your most-read genres at a glance. | 📝 Planned |
 
@@ -50,8 +50,10 @@ The Home page now includes a welcome section and an initial dashboard with place
 
 The Borrow page is the first one to show real library data:
 
-- **Book cards** show each book's title, release year and genre, with View and Borrow buttons. The cover is a placeholder for now, and the buttons don't do anything yet.
-- **Pages** of 16 books, with page buttons that keep the same width as you move through them. The page you were on is remembered when you switch tabs or refresh.
+- **Book cards** show each book's title, release year and genre, with View and Borrow buttons. The cover is a placeholder for now.
+- **Borrow** opens a modal where you choose 1 to 4 weeks from a dropdown. It sends the request to the API, then confirms the loan or shows why it failed. It closes with Cancel, Escape or a click outside it, and fades out.
+- **View** opens a modal with the book's details. Author and ISBN appear once a book has them. Its closing animation isn't finished yet.
+- **Pages** of 16 books, with a count of the results, page buttons that keep the same width as you move through them, and a Back to Top button. The page you were on is remembered when you switch tabs or refresh.
 - **Layout** adapts to the screen, from one column on phones to four on 1080p, 1440p and ultrawide screens.
 
 Logged-out users are sent to the login page. The `apiFetch` helper in `lib/api.js` does this whenever the backend says the session has ended. Sessions last 15 minutes from your last request, so you stay logged in while you're active.
@@ -76,7 +78,7 @@ The checks that several routes share are now middleware, so controllers only do 
 
 Vitest covers returning a book through its real route, and login and register requests sent at the same time.
 
-The sample data has no book copies or admin yet, so in a fresh copy every borrow replies that no copies are available, and nobody can use the admin routes. Adding both is next, then connecting the Borrow button, then genre tiles on the Browse page. Known gaps are listed in [`fixes/`](fixes/README.md).
+The sample data has no book copies or admin yet, so in a fresh copy every borrow replies that no copies are available, and nobody can use the admin routes. Adding both is next, then the Return page, then search and genre tiles on the Browse page. Known gaps are listed in [`fixes/`](fixes/README.md).
 
 The database is rebuilt from the sample data every time the backend starts. That's deliberate during development; a permanent database comes with the first working version.
 
@@ -252,7 +254,7 @@ Planned image routes, both taking form-data:
 | `/register` | Create an account | |
 | `/home` | Dashboard shell with the shared background | ✅ |
 | `/browse` | Page shell; genre tiles and search pending | ✅ |
-| `/borrow` | Book cards with pages; Borrow button not connected yet | ✅ |
+| `/borrow` | Book cards with pages, and modals to view or borrow a book | ✅ |
 | `/return` | Return page shell; workflow pending | ✅ |
 | `/account` | Basic account form scaffold | ✅ |
 
@@ -284,10 +286,10 @@ Shelvus/
 │       │   └── home/components/ # Welcome section and dashboard statistics
 │       ├── components/
 │       │   ├── layout/       # UserLayout, BorrowLayout, backgrounds, nav
-│       │   └── ui/           # Small reusable pieces (Field, Label, Modal, ReusableModal, Pagination, Icon)
+│       │   └── ui/           # Small reusable pieces (Field, Label, Modal, Select, Pagination, Icon)
 │       ├── features/         # Code grouped by feature
 │       │   ├── auth/         # Login/register forms, hooks and validation
-│       │   ├── books/        # Book card and the useGetBooks hook
+│       │   ├── books/        # Book card, borrow and view modals, and their hooks
 │       │   └── users/        # User hooks
 │       ├── hooks/            # Shared hooks (useForm)
 │       └── lib/              # API helper (apiFetch), icons and helpers
@@ -321,12 +323,15 @@ Shelvus/
 - [x] Book cards and page buttons on the Borrow page
 - [x] Navbar and Borrow page scale to 1080p, 1440p, ultrawide and small screens
 - [x] Protected pages: send logged-out users to the login page
+- [x] Borrow button connected to the borrow route, with a modal to choose the loan length
+- [x] Results count and Back to Top button on the Borrow page
+- [x] View button opens a modal with the book's details
+- [ ] Closing animation for the view modal
 - [ ] Sample book copies and an admin user in the seed data
 - [ ] Tidier addresses for the borrow and return routes (`/loan/borrow` and `/loan/return`)
 - [ ] `BookCopy` controller and routes, so admins can add and manage copies
 - [ ] Tests for the borrow route
 - [ ] Borrowing history: add `return_date` and newest-first ordering, then routes for the history and one loan's details
-- [ ] Connect the Borrow button on the book cards to the borrow route
 - [ ] Show availability on each book (e.g. "3 of 5 available")
 - [ ] Genre tiles on the Browse page that open the matching books
 - [ ] Fill in authors, ISBNs and covers from a public book API
@@ -338,7 +343,7 @@ Shelvus/
 - [ ] Settings and History pages for the account dropdown links
 - [ ] Home page dashboard with welcome section and placeholder statistics (in progress)
 - [ ] Return page
-- [ ] Search in the UI
+- [ ] Search by title: a search route in the API and a search box in the UI
 - [ ] Account page with loan history
 - [ ] Reading insights
 - [ ] Admin pages for managing books and users

@@ -50,7 +50,7 @@ const validateUsername = (username) => {
 
 export const validateRegistration = (values) => {
     const { email, password, firstName, lastName, username } = values;
-    
+
     const validations = {
         email: validateEmail(email),
         password: validatePassword(password),
@@ -67,7 +67,7 @@ export const validateRegistration = (values) => {
         lastName: "Please enter a valid last name.",
         username: "You entered an invalid username. Please enter a valid username."
     }
-    
+
     const errors = {};
 
     for (const [key, value] of Object.entries(validations)) {

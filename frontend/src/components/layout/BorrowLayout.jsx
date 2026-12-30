@@ -1,6 +1,8 @@
 import { useState } from "react";
 import BookCover from "../../features/books/components/BookCover.jsx";
-import useGetBooks from "../../features/books/components/hooks/useGetBooks";
+import BorrowModal from "../../features/books/components/BorrowModal.jsx";
+import BookViewModal from "../../features/books/components/BookViewModal.jsx";
+import useGetBooks from "../../features/books/hooks/useGetBooks";
 import Pagination from "../ui/Pagination";
 
 const BOOKS_PER_PAGE = 16;
@@ -11,6 +13,10 @@ export default function BorrowLayout() {
     const [currentPage, setCurrentPage] = useState(() => {
         return Number(sessionStorage.getItem("borrowPage")) || 1
     });
+
+    // The book whose Borrow button was clicked, or null while the modal is closed.
+    const [selectedBook, setSelectedBook] = useState(null);
+    const [viewBook, setViewBook] = useState(null);
 
     if (loading) return <p>Loading books...</p>;
     if (error) return <p>{error}</p>;
@@ -30,11 +36,23 @@ export default function BorrowLayout() {
             <div className="justify-center grid grid-cols-1 gap-x-8 gap-y-12
             md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 3xl:gap-x-15 3xl:gap-y-25">
                 {booksOnPage.map((book, index) => (
-                    <BookCover key={index} book={book} />
+                    <BookCover key={index} book={book} onBorrow={() => {
+                        setSelectedBook(book);
+                    }} onView={() => {
+                        setViewBook(book);
+                    }}/>
                 ))}
             </div>
             <Pagination currentPage={currentPage} totalPages={totalPages}
+            itemsPerPage={BOOKS_PER_PAGE} totalItems={books.length}
             onPageChange={handlePageChange} />
+            {selectedBook && (
+                <BorrowModal book={selectedBook} onClose={() => setSelectedBook(null)} />
+            )}
+
+            {viewBook && (
+                <BookViewModal book={viewBook} onClose={() => setViewBook(null)}/>
+            )}
         </>
     );
 }

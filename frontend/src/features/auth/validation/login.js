@@ -1,4 +1,3 @@
-import { API_URL } from "../../../lib/api";
 import { EMAIL_RE, PASSWORD_RE } from "./patterns";
 
 const validateEmail = (email) => {
@@ -17,11 +16,11 @@ const validatePassword = (password) => {
     if (!password) {
         return false;
     }
-    
+
     if (!PASSWORD_RE.test(password)) {
         return false;
     }
-    
+
     return true;
 };
 

@@ -22,16 +22,24 @@
 
   /* Fades content in while it moves up slightly (e.g. a book's details). */
   --animate-fade-up: fade-up 400ms ease-out;
+  --animate-fade-down: fade-down 200ms ease-in forwards;
 
   @keyframes fade-up {
     from {
       opacity: 0;
-      transform: translateY(6px);
+      transform: translateY(50px);
+    }
+  }
+
+  @keyframes fade-down {
+    to {
+      opacity: 0;
+      transform: translateY(50px);
     }
   }
 }
 
-:root{ 
+:root{
   /* Older names, kept pointing at the palette so existing classes follow it. */
   --primary-colour: var(--color-background);
   --secondary-colour: var(--color-primary);

@@ -93,6 +93,26 @@ class Book {
 
         return deletedBook;
     };
+
+    // This method is used to search the database for the books that are in the search box with the keyword or input string typed by the user.
+
+    static searchBookByTitle = (titleString) => {
+        if (!titleString) {
+            console.log("There is no title entered.");
+            return;
+        }
+
+        const prepStmt = db.prepare(`
+            SELECT *
+            FROM Book
+            WHERE title LIKE ?
+            ORDER BY title
+        `);
+
+        const filteredBooks = prepStmt.all(`%${titleString}%`);
+
+        return filteredBooks;
+    };
 }
 
 export default Book;

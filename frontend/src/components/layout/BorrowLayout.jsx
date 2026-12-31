@@ -18,8 +18,8 @@ export default function BorrowLayout() {
     const [selectedBook, setSelectedBook] = useState(null);
     const [viewBook, setViewBook] = useState(null);
 
-    if (loading) return <p>Loading books...</p>;
-    if (error) return <p>{error}</p>;
+    if (loading) return <p className="relative w-full justify-center items-center">Loading books...</p>;
+    if (error) return <p className="relative w-full justify-center items-center">{error}</p>;
 
     const totalPages = Math.ceil(books.length / BOOKS_PER_PAGE);
     const firstBook = (currentPage - 1) * BOOKS_PER_PAGE;

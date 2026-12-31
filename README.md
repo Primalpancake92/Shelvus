@@ -35,7 +35,7 @@ It's also a full-stack learning project: a React frontend and an Express + SQLit
 | 📖 | **Book catalogue** | Add, find, update and remove books. Each book has a title, author, ISBN, genre and publication year, and the library can own several copies of the same book. | 🛠️ API working; books listed on the Borrow page, with a details popup |
 | 🖼️ | **Book covers** | Every book can have a cover image (and more images later). Images are stored in a Cloudflare R2 bucket and load straight from its public URL; the database keeps each image's storage key and which book it belongs to. | 🛠️ Backend in progress |
 | 🙂 | **Profile pictures** | Readers can upload a profile picture, stored the same way as book covers. | 🧱 Database ready; upload pending |
-| 🔎 | **Browse & search** | Pick a genre to see its books, and search by title, author or publication year. | 🧱 Page scaffolded |
+| 🔎 | **Browse & search** | Pick a genre to see its books, and search by title, author or publication year. | 🛠️ Title search working in the API; search box and genre tiles pending |
 | 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🛠️ Borrow button connected; needs sample copies. Return page pending |
 | 👤 | **Your library** | See your current loans, due dates and full borrowing history in one place. | 📝 Planned |
 | 📊 | **Reading insights** | Books borrowed, returns, and your most-read genres at a glance. | 📝 Planned |
@@ -76,13 +76,33 @@ The checks that several routes share are now middleware, so controllers only do 
 - **Record checks** find the book, its free copies or the loan, and pass them on to the controller.
 - **One error handler** covers every route. Unexpected errors are logged on the server, and the browser gets a general message.
 
+Searching by title works in the API: `GET /book/search-book?title=dune` returns every book with the keyword in its title, whatever its capitals. Adding a book that's already in the catalogue now replies with a 409 instead of creating a second one.
+
 Vitest covers returning a book through its real route, and login and register requests sent at the same time.
 
-The sample data has no book copies or admin yet, so in a fresh copy every borrow replies that no copies are available, and nobody can use the admin routes. Adding both is next, then the Return page, then search and genre tiles on the Browse page. Known gaps are listed in [`fixes/`](fixes/README.md).
+The sample data has no book copies or admin yet, so in a fresh copy every borrow replies that no copies are available, and nobody can use the admin routes. Adding both is next, then the search box, the Return page and genre tiles on the Browse page.
 
 The database is rebuilt from the sample data every time the backend starts. That's deliberate during development; a permanent database comes with the first working version.
 
 The design is written up in [`docs/backend-architecture.md`](docs/backend-architecture.md).
+
+### Known issues
+
+The most important ones. The full list, with how to fix each one, is in [`fixes/`](fixes/README.md).
+
+| Severity | Issue |
+|---|---|
+| 🔴 High | `/user/update` and the admin user list send passwords back in their replies |
+| 🔴 High | Passwords are stored as plain text |
+| 🔴 High | Forgot-password doesn't check who is asking, and doesn't change the password yet |
+| 🔴 High | No sample book copies, so nothing can be borrowed |
+| 🔴 High | Books are updated and deleted by title, so two with the same title are both affected |
+| 🟠 Medium | No sample admin, so the admin routes can't be used |
+| 🟠 Medium | No route lists a user's loans, which the Return page needs |
+| 🟠 Medium | `deleteBook` carries on after sending an error |
+| 🟠 Medium | The session secret is written in the code |
+
+Don't put Shelvus online until the account and password issues are fixed.
 
 ### Built-in rules
 
@@ -228,9 +248,10 @@ Run `npm test` in `backend`. The tests use a temporary in-memory database, so th
 | `PUT` | `/user/forgotPassword` | Reset a password |
 | `GET` | `/user/users` | List all users (admins only) |
 | `GET` | `/user/find` | Find a user by email |
-| `PUT` | `/user/update` | Update user details |
+| `PUT` | `/user/update` | Update your own details (logged-in, active users) |
 | `POST` | `/book/add-book` | Add a book (admins only) |
 | `GET` | `/book/find-all-books` | List every book (logged-in, active users) |
+| `GET` | `/book/search-book?title=` | Search books by part of their title (logged-in, active users) |
 | `GET` | `/book/find-book` | Find a book by title |
 | `PUT` | `/book/update-book` | Update a book (admins only) |
 | `DELETE` | `/book/delete-book` | Remove a book (admins only) |
@@ -271,7 +292,7 @@ Shelvus/
 │       ├── config/           # Database connection, .env loading, R2 (S3) client, multer upload settings
 │       ├── Controllers/      # Request handlers, one file per feature (book, bookCopy, loan, user, userAuth, bookCoverPhotos), plus tests/
 │       ├── Database/         # Schema, sample users and books, start-up script
-│       ├── Middleware/       # Shared checks (auth, ensureReqBody, checkRecords) and the error handler
+│       ├── Middleware/       # Shared checks (auth, ensureReq, checkRecords) and the error handler
 │       ├── Models/           # One class per table: User, Book, BookCopy, BookImage, MediaAsset, Loan
 │       ├── routes/           # API routes
 │       ├── services/R2/      # R2Storage: upload and delete files in the bucket
@@ -327,6 +348,8 @@ Shelvus/
 - [x] Results count and Back to Top button on the Borrow page
 - [x] View button opens a modal with the book's details
 - [ ] Closing animation for the view modal
+- [x] Search route (`GET /book/search-book`)
+- [x] Adding a book that already exists is refused
 - [ ] Sample book copies and an admin user in the seed data
 - [ ] Tidier addresses for the borrow and return routes (`/loan/borrow` and `/loan/return`)
 - [ ] `BookCopy` controller and routes, so admins can add and manage copies
@@ -343,11 +366,11 @@ Shelvus/
 - [ ] Settings and History pages for the account dropdown links
 - [ ] Home page dashboard with welcome section and placeholder statistics (in progress)
 - [ ] Return page
-- [ ] Search by title: a search route in the API and a search box in the UI
+- [ ] Search box in the UI, connected to the search route
 - [ ] Account page with loan history
 - [ ] Reading insights
 - [ ] Admin pages for managing books and users
-- [ ] Security before deploying: hash passwords, protect `/user/update`, and move the session secret into `.env` (see [`fixes/auth-backend.md`](fixes/auth-backend.md))
+- [ ] Security before deploying: hash passwords, stop sending them in replies, and move the session secret into `.env` (see [`fixes/auth-backend.md`](fixes/auth-backend.md))
 - [ ] Permanent database that keeps its data between restarts, once the first version works
 - [ ] Deployment
 

@@ -28,6 +28,16 @@ const addBook = (req, res) => {
         });
     }
 
+    if (Book.getBookByTitle(title)) {
+        return res.status(409).json({
+            status: "Error",
+            message: `There already exists a book with the title ${title}.`,
+            details: {
+                code: "BOOK_ALREADY_EXISTS"
+            }
+        });
+    }
+
     Book.createBook({ genre, title, publicationYear });
 
     const bookAdded = Book.getBookByTitle(title);
@@ -167,13 +177,43 @@ const deleteBook = (req, res) => {
     });
 };
 
+const searchBook = (req, res) => {
+    const bookTitle = req.query.title;
+
+    if (!bookTitle) {
+        return res.status(400).json({
+            status: "Error",
+            message: "You have not entered a book title.",
+            details: {
+                code: "NO_BOOK_TITLE"
+            }
+        });
+    }
+
+    const booksSearched = Book.searchBookByTitle(bookTitle);
+
+    return res.status(200).json({
+        status: "Success",
+        message: `Books of title ${bookTitle} found`,
+        books: booksSearched.map((book) => ({
+            id: book.id,
+            title: book.title,
+            author: book.author,
+            isbn: book.isbn,
+            genre: book.genre,
+            publicationYear: book.publication_year
+        }))
+    });
+};
+
 const bookController = {
     getAllBooks,
     addBook,
     findBookByTitle,
     findBookById,
     updateBook,
-    deleteBook
+    deleteBook,
+    searchBook
 };
 
 export default bookController;

@@ -10,13 +10,15 @@ Files: `backend/src/Controllers/userAuth.js`, `backend/src/Controllers/user.js`,
 
 - [ ] **Passwords are stored as plain text.** Anyone who sees `Library.db` can read every password. Hash them on register and compare hashes on login, for example with `bcrypt` (`bcrypt.hash` / `bcrypt.compare`). The ER diagram says argon2id, which is the `argon2` package; pick one and rename the column to `password_hash` to match. Do this before the password reset flow, because the reset endpoint has to save a hashed password too.
 
-- [ ] **Anyone can edit anyone's account.** `/user/update` has no login check and uses the email from the request, so knowing someone's email is enough to change their name, username or password. Fix: add `checkUserFromSession` to the route, and use the logged-in user's email (`req.user.email`) in `updateUser`.
-
 - [ ] **Passwords are sent to the browser.** In `Controllers/user.js`, `getAllUsers` and `updateUser` include `password` in their replies. Remove it from both; the frontend never needs it.
 
 - [ ] **Register trusts `accountActive` from the client.** Anyone could register as inactive. The server should set it. (`role` is already safe: `registerUser` doesn't read it, so new accounts are always `user`.)
 
 ## Medium
+
+- [ ] **A taken username gives a 500 in `updateUser`.** The database refuses the duplicate, but nothing catches the error. Fix: catch it and reply with a 409, like `registerUser` does.
+
+- [ ] **Anyone can look up a user.** `/user/find` has no login check, and replies with the name and username for any email. Fix: add the login, active and admin checks, like `/user/users`.
 
 - [ ] **The same email with different capitals makes a second account.** `john@example.com` and `JOHN@example.com` are both accepted. Lowercase the email (`email.trim().toLowerCase()`) before saving in `registerUser`, and before looking it up in `loginUser` and `forgotPassword`.
 
@@ -52,12 +54,13 @@ Replaces the current `forgotPassword`, which is the "anyone can reset anyone's p
 
 ## Low
 
-- [ ] **`User.isUserUnique` doesn't work.** `updateUser` calls it, but it never finds a duplicate. It uses `AND` (should be `OR`), compares the whole result object to `0` (should be `numbersFound.count > 0`), and returns `true` when the user is *not* unique. `registerUser` handles duplicates by catching the database error; `updateUser` could do the same, and this method could then be deleted.
+- [ ] **`User.isUserUnique` is unused.** `updateUser` no longer calls it, so delete it.
 
 - [ ] **`backend/src/utils/authRegex.js` is unused.** The patterns are strings rather than regexes, so `\d` and `\.` lose their backslash, and nothing is exported. Either delete it or use it to check email and password format in `registerUser`. Checking on the server matters even with frontend validation, because requests can be sent straight to the API.
 
 ## Done
 
+- [x] `/user/update` needs a login, and only changes the logged-in user's own account.
 - [x] Logging in with an email that isn't registered gets a 401 instead of crashing.
 - [x] Unexpected errors in register, login and forgot-password no longer reach the browser (`handleError`).
 - [x] Duplicate email or username returns `409` with a clear message instead of a 500.

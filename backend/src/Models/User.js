@@ -22,6 +22,7 @@ class User {
     static getUserById = (id) => {
         const prepStmt = db.prepare(`
             SELECT
+                id,
                 username,
                 email,
                 first_name,

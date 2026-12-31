@@ -6,8 +6,6 @@ The shared checks and the error handler are written and in use. How they fit tog
 
 ## Medium
 
-- [ ] **`/user/update` has no login check.** See [auth-backend.md](auth-backend.md).
-
 - [ ] **`checkBookExists` doesn't check what kind of value `bookId` is.** Text like `"hello"` or a negative number gets a 404, and an object gets a 500. All of them should be a 400. Fix: convert it with `Number()` and check that it's a whole number above 0, like `addBookCover` does. `checkLoan` has the same gap with `loanId`.
 
 - [ ] **`deleteBook` carries on after an error reply.** Two of its `res.status(400)` lines have no `return`, so it keeps running and tries to send a second response.
@@ -15,8 +13,6 @@ The shared checks and the error handler are written and in use. How they fit tog
 ## Low
 
 - [ ] **Tidier addresses.** Borrowing is at `/borrow/loan/borrow`, because `app.js` and `borrowRoutes.js` both add to the address. Mount the router at `/loan` in `app.js`, and use `/borrow` and `/return` in the route file. Update `loan.return.test.js` to match.
-
-- [ ] **Select `id` in `User.getUserById`.** `req.user` has no `id`, so controllers have to use `req.session.userId`.
 
 - [ ] **Broken JSON gets a 500.** `express.json()` throws an error with status 400, but `handleError` always replies 500. Using `err.status ?? 500` would fix it.
 
@@ -29,8 +25,9 @@ The shared checks and the error handler are written and in use. How they fit tog
 
 ## Done
 
+- [x] `User.getUserById` selects `id`, so `req.user.id` works and `/user/me` sends `userId`.
 - [x] Return route, with its tests using the real route.
 - [x] `checkUserFromSession`, `checkActiveUser` and `checkAdmin` in `auth.js`, and `role` in `User.getUserById`.
-- [x] `checkReq`: requests with no body get a 400 instead of a 500.
+- [x] `checkReqBody` (in `ensureReq.js`): requests with no body get a 400 instead of a 500.
 - [x] `checkBookExists`, `checkAvailableCopies` and `checkLoan` in `checkRecords.js`, with the repeated checks removed from `loan.js`.
 - [x] `handleError` in `app.js`, with the `try/catch` blocks it replaces removed.

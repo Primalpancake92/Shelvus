@@ -2,12 +2,13 @@ import express from "express";
 const bookRouter = express.Router();
 import bookController from "../Controllers/book.js";
 import AuthMiddleware from "../Middleware/auth.js";
-import checkReq from "../Middleware/ensureReqBody.js";
+import ensureReq from "../Middleware/ensureReq.js";
+import checkRecords from "../Middleware/checkRecords.js";
 
 // This is the POST HTTP method route
 bookRouter.post(
     "/add-book",
-    checkReq,
+    ensureReq.checkReqBody,
     AuthMiddleware.checkUserFromSession,
     AuthMiddleware.checkActiveUser,
     AuthMiddleware.checkAdmin,
@@ -20,7 +21,10 @@ bookRouter.get(
 );
 
 // This is the GET HTTP method that finds a specific book
-bookRouter.get("/find-book", checkReq, bookController.findBookByTitle);
+bookRouter.get("/find-book", ensureReq.checkReqBody, bookController.findBookByTitle);
+
+// This is the get HTTP method that finds all books that matches the search query
+bookRouter.get("/search-book", ensureReq.checkReqQuery, AuthMiddleware.checkUserFromSession, AuthMiddleware.checkActiveUser, bookController.searchBook );
 
 // This is the PUT HTTP method
 bookRouter.put(
@@ -28,7 +32,7 @@ bookRouter.put(
     AuthMiddleware.checkUserFromSession,
     AuthMiddleware.checkActiveUser,
     AuthMiddleware.checkAdmin,
-    checkReq,
+    ensureReq.checkReqBody,
     bookController.updateBook
 );
 
@@ -38,7 +42,7 @@ bookRouter.delete(
     AuthMiddleware.checkUserFromSession,
     AuthMiddleware.checkActiveUser,
     AuthMiddleware.checkAdmin,
-    checkReq,
+    ensureReq.checkReqBody,
     bookController.deleteBook
 );
 

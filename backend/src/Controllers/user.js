@@ -67,25 +67,8 @@ const getUserBySession = (req, res) => {
 };
 
 const updateUser = async (req, res) => {
-    const {
-        email, firstName, lastName,
-        username, password
-    } = req.body;
-
-    if (!email || !username) {
-        return res.status(400).json({
-            message: "Plesae fill in the required fields."
-        });
-    }
-
-    const usersFound = await User.isUserUnique(email, username);
-
-    if (usersFound) {
-        return res.status(400).json({
-            message: `Email (${email}) and username (${username}) already
-            registered. Please use a unique email and username to update.`
-        });
-    }
+    const { firstName, lastName, username, password } = req.body;
+    const email = req.user.email;
 
     User.updateDetails(email, {
         firstName, lastName, username, password

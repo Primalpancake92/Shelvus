@@ -1,5 +1,5 @@
 import { Outlet } from "react-router-dom";
-import NavBar from "../../app/_components/NavBar";
+import NavBar from "./NavBar";
 
 export default function UserLayout() {
     return (

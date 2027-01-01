@@ -301,19 +301,17 @@ Shelvus/
 ├── frontend/
 │   ├── .env.example          # VITE_API_URL
 │   └── src/
-│       ├── app/              # One folder per page (page.jsx) plus AppRouter
-│       │   ├── _components/  # Pieces used by the landing page, navbar and account menu
-│       │   ├── borrow/components/ # Borrow page title and book list
-│       │   └── home/components/ # Welcome section and dashboard statistics
+│       ├── App.jsx, AppRouter.jsx # Starts the app; lists every URL and its page
+│       ├── pages/            # One file per URL (Landing, Login, Register, Home, Browse, Borrow, Return, Account)
 │       ├── components/
-│       │   ├── layout/       # UserLayout, BorrowLayout, backgrounds, nav
-│       │   └── ui/           # Small reusable pieces (Field, Label, Modal, Select, Pagination, Icon)
-│       ├── features/         # Code grouped by feature
-│       │   ├── auth/         # Login/register forms, hooks and validation
-│       │   ├── books/        # Book card, borrow and view modals, and their hooks
-│       │   └── users/        # User hooks
-│       ├── hooks/            # Shared hooks (useForm)
-│       └── lib/              # API helper (apiFetch), icons and helpers
+│       │   ├── auth/         # Login and register forms
+│       │   ├── books/        # Borrow panel, book list, book card, borrow and view modals
+│       │   ├── home/         # Welcome section and dashboard statistics
+│       │   ├── landing/      # Pieces of the landing page
+│       │   ├── layout/       # UserLayout, navbar, account menu, backgrounds
+│       │   └── ui/           # Small reusable pieces (Field, Label, Modal, Select, Search, Pagination, Icon)
+│       ├── hooks/            # Every custom hook
+│       └── lib/              # API helper (apiFetch), icons, form validation
 ├── start_backend.sh              # Start the backend from the project root
 ├── start_frontend.sh             # Start the frontend from the project root
 └── fixes/                        # Known issues still to sort out

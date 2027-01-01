@@ -1,6 +1,6 @@
 # Registration frontend
 
-Files, in `frontend/src/features/auth/`: `hooks/useRegister.js`, `components/RegisterForm.jsx`, `validation/registration.js`, `validation/patterns.js`
+Files, in `frontend/src/`: `hooks/useRegister.js`, `components/auth/RegisterForm.jsx`, `lib/validation/registration.js`, `lib/validation/patterns.js`
 
 ## Medium
 

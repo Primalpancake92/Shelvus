@@ -1,5 +1,5 @@
 // Every entry passes the registration checks in
-// frontend/src/features/auth/validation/patterns.js, so these accounts can be
+// frontend/src/lib/validation/patterns.js, so these accounts can be
 // logged into with the passwords below.
 const userData = [
     {

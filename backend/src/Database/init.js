@@ -3,6 +3,7 @@ import db from "../config/database_conn.js";
 import path from "path";
 import userData from "./userData.js";
 import bookData from "./bookData.js";
+import bookCopyData from "./bookCopyData.js";
 
 const schema = fs.readFileSync(
     path.join(import.meta.dirname, "schema.sql"),
@@ -50,9 +51,28 @@ const seedBooks = () => {
     }
 };
 
+// Must run after seedBooks, because each copy points to a book's id.
+const seedBookCopies = () => {
+    db.exec(`
+        BEGIN;
+        DELETE FROM BookCopy;
+        COMMIT;
+    `)
+
+    const prepStmt = db.prepare(`
+        INSERT INTO BookCopy (book_id, barcode, condition)
+        VALUES (?, ?, ?)
+    `);
+
+    for (const {book_id, barcode, condition} of bookCopyData) {
+        prepStmt.run(book_id, barcode, condition);
+    }
+};
+
 function main () {
     seedUsers();
     seedBooks();
+    seedBookCopies();
     console.log("Schema loaded");
 }
 

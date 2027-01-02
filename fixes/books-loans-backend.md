@@ -4,7 +4,7 @@ Files: `backend/src/Database/`, `backend/src/Controllers/book.js`, `backend/src/
 
 ## High
 
-- [ ] **Nothing can be borrowed.** The sample data has no `BookCopy` rows, so every borrow replies "There are 0 available copies of this book." Fix: in `init.js`, add 2 or 3 copies of each book, each with a unique `barcode` such as `BOOK-1-1`.
+- [x] **Nothing could be borrowed.** The sample data now has copies of every book except *Pride and Prejudice* (`bookCopyData.js`).
 
 - [ ] **Deleting a book by title can remove the wrong one.** `Book.removeBook` uses `WHERE title = ?`, so if two books share a title, both are deleted. `updateBookDetails` changes both in the same way. Fix: find the book by ID, with `checkBookExists` on both routes, and use `WHERE id = ?`.
 

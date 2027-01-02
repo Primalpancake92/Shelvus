@@ -66,7 +66,8 @@ class Loan {
                 b.title,
                 b.isbn,
                 l.borrow_date,
-                l.due_date
+                l.due_date,
+                l.return_date
             FROM Loan AS l
                 INNER JOIN BookCopy AS bc
                 ON l.copy_id = bc.id

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { API_URL } from "../lib/api";
 
 export default function useAuth() {
@@ -26,7 +26,7 @@ export default function useAuth() {
             if (response.status === 500) {
                 throw new Error("Internal server error.");
             }
-            
+
             if (response.status === 401) {
                 throw new Error("User not valid. Invalid email or password.");
             }
@@ -35,7 +35,7 @@ export default function useAuth() {
                 throw new Error(
                     `There are there no users with email ${email}`
                 )
-            } 
+            }
 
             setUser(data);
 

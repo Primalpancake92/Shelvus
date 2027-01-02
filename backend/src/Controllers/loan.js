@@ -11,6 +11,33 @@ import Loan from "../Models/Loan.js";
     and removing the loan instance (an admin level access method).
 */
 
+const getUserLoans = async (req, res) => {
+    /**
+     * Method summary:
+     *
+     * When the user checks for their books that are borrowed, it would fetch from the REST API that accesses this controller, which accesses the database Loan model for the user.
+    **/
+    const userId = req.user.id;
+
+    const userLoans = Loan.getBorrowedBooksViaId(userId);
+
+    return res.status(200).json({
+        status: "Success",
+        message: `Loans found successfully for user ${userId}.`,
+        loans: userLoans.map((userLoan) => (
+            {
+                loanId: userLoan.id,
+                bookId: userLoan.book_id,
+                bookTitle: userLoan.title,
+                isbn: userLoan.isbn,
+                borrowDate: userLoan.borrow_date,
+                dueDate: userLoan.due_date,
+                returnDate: userLoan.return_date
+            }
+        ))
+    });
+};
+
 const loanBook = async (req, res) => {
     /**
      * Method summary:
@@ -72,6 +99,6 @@ const returnBook = (req, res) => {
     });
 };
 
-const LoanController = { loanBook, returnBook };
+const LoanController = { getUserLoans, loanBook, returnBook };
 
 export default LoanController;

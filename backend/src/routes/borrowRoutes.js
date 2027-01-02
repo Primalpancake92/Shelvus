@@ -5,6 +5,12 @@ import ensureReq from "../Middleware/ensureReq.js";
 import checkRecords from "../Middleware/checkRecords.js";
 const borrowRoutes = express.Router();
 
+// This route sends a GET request to check for the list of borrows for a specific user
+borrowRoutes.get("/loan/all-loans",
+    AuthMiddleware.checkUserFromSession,
+    AuthMiddleware.checkActiveUser,
+    LoanController.getUserLoans);
+
 // This route sends a POST request for the logged-in user to borrow a book
 borrowRoutes.post(
     "/loan/borrow",

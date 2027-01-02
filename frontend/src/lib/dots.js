@@ -1,19 +1,19 @@
 const dots = [
   {
-    position: "absolute", 
+    position: "absolute",
     top: "top-10",
     left: "left-75",
     size: "w-70 h-70",
     colour: "bg-primary",
-    rounded: "rounded-full"
+    rounded: "rounded-full",
   },
   {
-    position: "absolute", 
+    position: "absolute",
     top: "-bottom-100",
-    left: "right-75", 
+    left: "right-75",
     size: "w-175 h-175",
     colour: "bg-accent",
-    rounded: "rounded-full"
+    rounded: "rounded-full",
   },
   {
     position: "absolute",
@@ -21,7 +21,7 @@ const dots = [
     left: "right-55",
     size: "w-35 h-35",
     colour: "bg-muted",
-    rounded: "rounded-full"
+    rounded: "rounded-full",
   },
   {
     position: "absolute",
@@ -29,8 +29,8 @@ const dots = [
     left: "left-150",
     size: "w-55 h-55",
     colour: "bg-secondary",
-    rounded: "rounded-full"
-  }
+    rounded: "rounded-full",
+  },
 ];
 
 export default dots;

@@ -36,7 +36,7 @@ It's also a full-stack learning project: a React frontend and an Express + SQLit
 | 🖼️ | **Book covers** | Every book can have a cover image (and more images later). Images are stored in a Cloudflare R2 bucket and load straight from its public URL; the database keeps each image's storage key and which book it belongs to. | 🛠️ Backend in progress |
 | 🙂 | **Profile pictures** | Readers can upload a profile picture, stored the same way as book covers. | 🧱 Database ready; upload pending |
 | 🔎 | **Browse & search** | Pick a genre to see its books, and search by title, author or publication year. | 🛠️ Title search working in the API; search box and genre tiles pending |
-| 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🛠️ Borrow button connected; needs sample copies. Return page pending |
+| 🔄 | **Borrow & return** | Borrow an available copy of a book and return it when you're done. Due dates are tracked automatically. | 🛠️ Borrowing works with the sample copies. Return page pending |
 | 👤 | **Your library** | See your current loans, due dates and full borrowing history in one place. | 📝 Planned |
 | 📊 | **Reading insights** | Books borrowed, returns, and your most-read genres at a glance. | 📝 Planned |
 
@@ -80,7 +80,7 @@ Searching by title works in the API: `GET /book/search-book?title=dune` returns 
 
 Vitest covers returning a book through its real route, and login and register requests sent at the same time.
 
-The sample data has no book copies or admin yet, so in a fresh copy every borrow replies that no copies are available, and nobody can use the admin routes. Adding both is next, then the search box, the Return page and genre tiles on the Browse page.
+The sample data gives most books 2 or 3 copies. *Sapiens* has one and *Pride and Prejudice* has none, for testing. There is no sample admin yet, so nobody can use the admin routes. The Return page is next, then genre tiles on the Browse page.
 
 The database is rebuilt from the sample data every time the backend starts. That's deliberate during development; a permanent database comes with the first working version.
 
@@ -95,7 +95,6 @@ The most important ones. The full list, with how to fix each one, is in [`fixes/
 | 🔴 High | `/user/update` and the admin user list send passwords back in their replies |
 | 🔴 High | Passwords are stored as plain text |
 | 🔴 High | Forgot-password doesn't check who is asking, and doesn't change the password yet |
-| 🔴 High | No sample book copies, so nothing can be borrowed |
 | 🔴 High | Books are updated and deleted by title, so two with the same title are both affected |
 | 🟠 Medium | No sample admin, so the admin routes can't be used |
 | 🟠 Medium | No route lists a user's loans, which the Return page needs |
@@ -348,7 +347,8 @@ Shelvus/
 - [ ] Closing animation for the view modal
 - [x] Search route (`GET /book/search-book`)
 - [x] Adding a book that already exists is refused
-- [ ] Sample book copies and an admin user in the seed data
+- [x] Sample book copies in the seed data
+- [ ] Sample admin user in the seed data
 - [ ] Tidier addresses for the borrow and return routes (`/loan/borrow` and `/loan/return`)
 - [ ] `BookCopy` controller and routes, so admins can add and manage copies
 - [ ] Tests for the borrow route
